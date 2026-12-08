@@ -154,18 +154,7 @@ summary {
   padding-bottom: 16px;
 }
 
-.app-header__compare {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 4px;
-  margin-top: 2px;
-  color: var(--muted);
-}
 
-.app-header__compare .tag {
-  margin-left: 8px;
-}
 
 .app-main {
   display: flex;
@@ -1029,11 +1018,6 @@ summary {
   white-space: nowrap;
 }
 
-.pred-change {
-  display: inline-flex;
-  gap: 6px;
-  flex-wrap: wrap;
-}
 
 .details__section {
   display: flex;

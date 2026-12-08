@@ -1,4 +1,5 @@
-import { formatDate, formatDelta, pluralDays } from './dates'
+import { formatDate, formatDelta } from './dates'
+import { days } from './format'
 import { CHANGE_KIND_LABELS, changeChips, IMPACT_LABELS, type Chip } from './labels'
 import type { DetailRow, ReviewItem, ReviewModel } from './review'
 import { buildRows } from './rows'
@@ -66,7 +67,7 @@ export function taskReviewModel(diff: ScheduleDiff): ReviewModel {
       const s = c.ownSlip ?? 0
       note = {
         title: "Planner's note",
-        text: `Moved ${pluralDays(s)} ${s > 0 ? 'later' : 'earlier'} with no note, and no predecessor explains the move. Worth asking the planner why.`,
+        text: `Moved ${days(s)} ${s > 0 ? 'later' : 'earlier'} with no note, and no predecessor explains the move. Worth asking the planner why.`,
         tone: 'warning',
       }
     } else if (c) {
@@ -124,7 +125,7 @@ export function taskReviewModel(diff: ScheduleDiff): ReviewModel {
       { label: 'Updated finish', value: formatDate(diff.updateFinish) },
       {
         label: 'Finish change',
-        value: delta === 0 ? 'No change' : `${pluralDays(delta)} ${delta > 0 ? 'later' : 'earlier'}`,
+        value: delta === 0 ? 'No change' : `${days(delta)} ${delta > 0 ? 'later' : 'earlier'}`,
         tone: delta > 0 ? 'late' : delta < 0 ? 'early' : undefined,
       },
       { label: 'Changed tasks', value: String(diff.changes.length) },

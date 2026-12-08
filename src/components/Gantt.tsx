@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, type CSSProperties, type KeyboardEvent } from 'react'
-import { formatDate, formatDelta, fromDay, toDay } from '../lib/dates'
+import { formatDate, formatDelta, fromDay, monthLabel, toDay } from '../lib/dates'
 import { nextListId } from '../lib/keyboard'
 import type { Bar, ReviewItem, ReviewModel } from '../lib/review'
 
@@ -11,7 +11,6 @@ interface Props {
   onSelect: (id: string) => void
 }
 
-const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
 const MARKER_W = 10
 
 const span = (b: Bar) => (b.start ? `${formatDate(b.start)} – ${formatDate(b.finish)}` : `finish ${formatDate(b.finish)}`)
@@ -55,7 +54,7 @@ export function Gantt({ model, items, selectedId, selectionTick, onSelect }: Pro
       if (day > max) break
       out.push({
         day,
-        label: yearly ? String(cursor.getUTCFullYear()) : `${MONTHS[cursor.getUTCMonth()]} ${String(cursor.getUTCFullYear()).slice(2)}`,
+        label: yearly ? String(cursor.getUTCFullYear()) : monthLabel(cursor.toISOString().slice(0, 10)),
       })
       if (yearly) cursor.setUTCFullYear(cursor.getUTCFullYear() + 1)
       else cursor.setUTCMonth(cursor.getUTCMonth() + 1)

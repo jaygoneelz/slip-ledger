@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, type KeyboardEvent } from 'react'
+import { formatNumber } from '../lib/format'
 import { isFiltered, listItems, NO_FILTERS, type Filters } from '../lib/filter'
 import { nextListId } from '../lib/keyboard'
 import type { ReviewItem, ReviewModel } from '../lib/review'
@@ -53,7 +54,7 @@ export function ChangeList({ model, items, filters, onFilters, selectedId, onSel
       <div className="changes__head">
         <h2 id="changes-heading">Changes</h2>
         <p className="changes__count" role="status" aria-live="polite">
-          {filtered ? `${items.length.toLocaleString('en-GB')} of ${all.length.toLocaleString('en-GB')}` : `${all.length.toLocaleString('en-GB')} changes`}
+          {filtered ? `${formatNumber(items.length)} of ${formatNumber(all.length)}` : `${formatNumber(all.length)} changes`}
         </p>
       </div>
 
@@ -110,7 +111,7 @@ export function ChangeList({ model, items, filters, onFilters, selectedId, onSel
               return (
                 <div key={group.id} role="group" aria-labelledby={`group-${group.id}`} className="change-group">
                   <div role="presentation" id={`group-${group.id}`} className={`change-group__title change-group__title--${group.tone}`}>
-                    {group.label} <span className="change-group__count">{groupItems.length.toLocaleString('en-GB')}</span>
+                    {group.label} <span className="change-group__count">{formatNumber(groupItems.length)}</span>
                   </div>
                   {groupItems.map((c) => {
                     const selected = c.id === selectedId

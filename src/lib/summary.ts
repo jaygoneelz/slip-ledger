@@ -1,5 +1,6 @@
+import { formatDate } from './dates'
 import { driverWeight } from './diff'
-import { formatDate, pluralDays } from './dates'
+import { days } from './format'
 import type { ChangeKind, ScheduleDiff, TaskChange } from './types'
 
 const label = (c: TaskChange) => `${c.id} ${c.name}`
@@ -15,11 +16,11 @@ function count(diff: ScheduleDiff, kind: ChangeKind): number {
 
 function driverSentence(c: TaskChange): string {
   if (c.kinds.includes('added')) {
-    return `${label(c)} (${c.owner}) is a new ${pluralDays(c.after?.duration ?? 0)} task on the critical path`
+    return `${label(c)} (${c.owner}) is a new ${days(c.after?.duration ?? 0)} task on the critical path`
   }
   const slip = c.ownSlip ?? 0
-  const why = c.durationDelta && c.durationDelta > 0 ? `its duration grew by ${pluralDays(c.durationDelta)}` : `it was moved later`
-  return `${label(c)} (${c.owner}) finishes ${pluralDays(slip)} later because ${why}`
+  const why = c.durationDelta && c.durationDelta > 0 ? `its duration grew by ${days(c.durationDelta)}` : `it was moved later`
+  return `${label(c)} (${c.owner}) finishes ${days(slip)} later because ${why}`
 }
 
 /** Deterministic plain-English summary of a schedule comparison. */
@@ -33,7 +34,7 @@ export function buildImpactSummary(diff: ScheduleDiff): string {
   } else {
     lines.push(
       `${header} Project finish moves from ${formatDate(diff.baselineFinish)} to ${formatDate(diff.updateFinish)}, ` +
-        `${pluralDays(finishDelta)} ${finishDelta > 0 ? 'later' : 'earlier'}.`,
+        `${days(finishDelta)} ${finishDelta > 0 ? 'later' : 'earlier'}.`,
     )
   }
 
@@ -65,7 +66,7 @@ export function buildImpactSummary(diff: ScheduleDiff): string {
   if (silent.length > 0) {
     const items = silent.map((c) => {
       const d = c.ownSlip ?? 0
-      return `${label(c)} (${d > 0 ? '+' : '−'}${pluralDays(d)})`
+      return `${label(c)} (${d > 0 ? '+' : '−'}${days(d)})`
     })
     lines.push(
       `Check with the planner: ${silent.length === 1 ? 'this task was' : 'these tasks were'} moved with no note and no predecessor driving the move: ${items.join(', ')}.`,

@@ -40,8 +40,3 @@ export function formatDelta(days: number, unit = 'd'): string {
   const abs = String(Math.abs(days)).replace(/\B(?=(\d{3})+(?!\d))/g, ',')
   return `${days > 0 ? '+' : '−'}${abs}${unit}`
 }
-
-export function pluralDays(n: number): string {
-  const a = Math.abs(n)
-  return `${a} day${a === 1 ? '' : 's'}`
-}
