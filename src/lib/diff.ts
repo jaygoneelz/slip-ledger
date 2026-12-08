@@ -146,6 +146,8 @@ export function diffSchedules(baseline: Schedule, update: Schedule): ScheduleDif
     finishDelta,
     baselineCritical: base.critical,
     updateCritical: upd.critical,
+    baselineFloat: base.totalFloat,
+    updateFloat: upd.totalFloat,
   }
 }
 

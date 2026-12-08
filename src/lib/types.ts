@@ -64,4 +64,6 @@ export interface ScheduleDiff {
   finishDelta: number
   baselineCritical: Set<string>
   updateCritical: Set<string>
+  baselineFloat: Map<string, number>
+  updateFloat: Map<string, number>
 }

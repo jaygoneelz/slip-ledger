@@ -55,9 +55,9 @@ export function buildImpactSummary(diff: ScheduleDiff): string {
   const parts = [
     `${count(diff, 'added')} added`,
     `${count(diff, 'removed')} removed`,
-    `${moved} with moved dates`,
-    `${count(diff, 'durationChanged')} with changed durations`,
-    `${count(diff, 'predecessorsChanged')} with changed links`,
+    `${moved} with new dates`,
+    `${count(diff, 'durationChanged')} with a new duration`,
+    `${count(diff, 'predecessorsChanged')} with new links`,
   ]
   lines.push(`Tasks: ${listOf(parts)}.`)
 
