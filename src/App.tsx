@@ -11,38 +11,43 @@ import updateJson from './data/update.json'
 import { diffSchedules } from './lib/diff'
 import { ganttItems, listItems, NO_FILTERS, type Filters } from './lib/filter'
 import { readLink, resolvePeriods, writeLink } from './lib/link'
-import { decodeNyc, type NycDataset, type RawNycFile } from './lib/nyc/data'
+import { decodeNyc, periodLabel, type RawNycFile } from './lib/nyc/data'
 import { nycReviewModel } from './lib/nyc/review'
+import { decodeUk, ukPeriodLabel, type RawUkFile } from './lib/uk/data'
+import { ukReviewModel } from './lib/uk/review'
 import type { ReviewModel } from './lib/review'
 import { taskReviewModel } from './lib/taskReview'
 import type { Schedule } from './lib/types'
 
-export type SourceId = 'nyc' | 'sample' | 'files'
+export type SourceId = 'nyc' | 'uk' | 'sample' | 'files'
 
 const SAMPLE = { baseline: baselineJson as Schedule, update: updateJson as Schedule }
 
-type NycState = { status: 'loading' } | { status: 'error'; message: string } | { status: 'ready'; data: NycDataset }
+type Remote<T> = { status: 'loading' } | { status: 'error'; message: string } | { status: 'ready'; data: T }
 
-function useNycData(enabled: boolean, attempt: number): NycState {
-  const [state, setState] = useState<NycState>({ status: 'loading' })
+/** Loads a published snapshot once, the first time its source is picked. */
+function useSnapshot<Raw, T>(file: string, decode: (raw: Raw) => T, enabled: boolean, attempt: number): Remote<T> {
+  const [state, setState] = useState<Remote<T>>({ status: 'loading' })
   const loaded = state.status === 'ready'
   useEffect(() => {
     if (!enabled || loaded) return
     let cancelled = false
     setState({ status: 'loading' })
-    fetch(`${import.meta.env.BASE_URL}data/nyc.json`)
+    fetch(`${import.meta.env.BASE_URL}data/${file}`)
       .then((res) => {
         if (!res.ok) throw new Error(`HTTP ${res.status}`)
-        return res.json() as Promise<RawNycFile>
+        return res.json() as Promise<Raw>
       })
-      .then((raw) => !cancelled && setState({ status: 'ready', data: decodeNyc(raw) }))
+      .then((raw) => !cancelled && setState({ status: 'ready', data: decode(raw) }))
       .catch((e: Error) => !cancelled && setState({ status: 'error', message: e.message }))
     return () => {
       cancelled = true
     }
-  }, [enabled, attempt, loaded])
+  }, [file, decode, enabled, attempt, loaded])
   return state
 }
+
+const DATA_NAMES: Record<'nyc' | 'uk', string> = { nyc: 'NYC capital project reports', uk: 'UK major projects returns' }
 
 export function App() {
   const initial = useMemo(() => readLink(window.location.search), [])
@@ -51,30 +56,39 @@ export function App() {
   const [source, setSource] = useState<SourceId>(initial.source)
   const [files, setFiles] = useState<{ baseline: Schedule; update: Schedule } | null>(null)
   const [attempt, setAttempt] = useState(0)
-  const nyc = useNycData(source === 'nyc', attempt)
-  const [periods, setPeriods] = useState<{ from: string; to: string } | null>(null)
+  const nyc = useSnapshot<RawNycFile, ReturnType<typeof decodeNyc>>('nyc.json', decodeNyc, source === 'nyc', attempt)
+  const uk = useSnapshot<RawUkFile, ReturnType<typeof decodeUk>>('uk.json', decodeUk, source === 'uk', attempt)
+  const remote = source === 'nyc' ? nyc : source === 'uk' ? uk : null
+  const available = remote?.status === 'ready' ? remote.data.periods : null
+  // Periods belong to one source; switching source picks that source's latest pair.
+  const [chosen, setChosen] = useState<{ source: SourceId; from: string; to: string } | null>(null)
+  const periods = useMemo(() => (chosen && chosen.source === source ? { from: chosen.from, to: chosen.to } : null), [chosen, source])
+  const setPeriods = (p: { from: string; to: string }) => setChosen({ source, ...p })
   const [filters, setFilters] = useState<Filters>(NO_FILTERS)
   const [selectedId, setSelectedId] = useState<string | null>(null)
   // Bumped on every selection so the Gantt re-scrolls even when the same item is picked again.
   const [selectionTick, setSelectionTick] = useState(0)
 
   useEffect(() => {
-    if (nyc.status === 'ready' && !periods) {
-      setPeriods(resolvePeriods(nyc.data.periods, initial.from, initial.to))
-    }
-  }, [nyc, periods, initial])
+    if (!available || periods) return
+    const fromLink = initial.source === source
+    setChosen({ source, ...resolvePeriods(available, fromLink ? initial.from : undefined, fromLink ? initial.to : undefined) })
+  }, [available, periods, initial, source])
 
   const built = useMemo((): { model: ReviewModel | null; error: Error | null } => {
     try {
       if (source === 'nyc') {
         return { model: nyc.status === 'ready' && periods ? nycReviewModel(nyc.data, periods.from, periods.to) : null, error: null }
       }
+      if (source === 'uk') {
+        return { model: uk.status === 'ready' && periods ? ukReviewModel(uk.data, periods.from, periods.to) : null, error: null }
+      }
       const pair = source === 'files' && files ? files : SAMPLE
       return { model: taskReviewModel(diffSchedules(pair.baseline, pair.update)), error: null }
     } catch (e) {
       return { model: null, error: e as Error }
     }
-  }, [source, nyc, periods, files])
+  }, [source, nyc, uk, periods, files])
   const model = built.model
 
   useEffect(() => {
@@ -132,20 +146,22 @@ export function App() {
           source={source}
           onSource={setSource}
           hasFiles={!!files}
-          nyc={nyc.status === 'ready' ? nyc.data : null}
+          available={available}
+          labelOf={source === 'uk' ? ukPeriodLabel : periodLabel}
+          fetchedAt={remote?.status === 'ready' ? remote.data.source.fetchedAt : null}
           periods={periods}
           onPeriods={setPeriods}
           model={model}
         />
 
-        {source === 'nyc' && nyc.status === 'loading' && (
+        {(source === 'nyc' || source === 'uk') && remote?.status === 'loading' && (
           <div className="panel status-panel" role="status">
-            Loading NYC capital project reports…
+            Loading {DATA_NAMES[source]}…
           </div>
         )}
-        {source === 'nyc' && nyc.status === 'error' && (
+        {(source === 'nyc' || source === 'uk') && remote?.status === 'error' && (
           <div className="panel status-panel" role="alert">
-            <p>Couldn't load the NYC data ({nyc.message}). Check your connection and try again, or switch to the sample programme.</p>
+            <p>Couldn't load the {DATA_NAMES[source]} ({remote.message}). Check your connection and try again, or switch to the sample programme.</p>
             <div className="status-panel__actions">
               <button type="button" className="button" onClick={() => setAttempt((n) => n + 1)}>
                 Try again
@@ -183,7 +199,9 @@ export function App() {
       <footer className="app-footer">
         <p>
           NYC data: <a href="https://data.cityofnewyork.us/d/95tx-snak">Capital Projects Dashboard schedule history</a> and{' '}
-          <a href="https://data.cityofnewyork.us/d/fb86-vt7u">budget and schedule</a>, NYC Open Data, Mayor's Office of Operations. The sample
+          <a href="https://data.cityofnewyork.us/d/fb86-vt7u">budget and schedule</a>, NYC Open Data, Mayor's Office of Operations. UK data:{' '}
+          <a href="https://www.gov.uk/government/collections/major-projects-data">Government Major Projects Portfolio data</a>, NISTA, Open
+          Government Licence v3.0. The sample
           contractor programme is fictional. Built by <a href="https://jaygoneelz.github.io">Jay Neelanarayanan</a> ·{' '}
           <a href="https://github.com/jaygoneelz/slip-ledger">Source</a>
         </p>

@@ -10,6 +10,7 @@
     "test": "vitest run",
     "typecheck": "tsc --noEmit && tsc --noEmit -p mcp/tsconfig.json",
     "data:nyc": "node scripts/fetch-nyc.mjs",
+    "data:uk": "node scripts/fetch-uk.mjs",
     "data:sample": "node scripts/generate-demo.mjs",
     "mcp:build": "vite build --config mcp/vite.config.ts"
   },

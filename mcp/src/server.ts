@@ -5,7 +5,8 @@ import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js'
 import { z } from 'zod'
 import { decodeNyc, type NycDataset, type RawNycFile } from '../../src/lib/nyc/data'
-import { compareReports, compareScheduleFiles, findSlips, listReports, projectHistoryTool, searchProjects, ToolInputError } from './tools'
+import { decodeUk, type RawUkFile, type UkDataset } from '../../src/lib/uk/data'
+import { compareReports, compareScheduleFiles, compareUkReturnsTool, findSlips, listReports, projectHistoryTool, searchProjects, ToolInputError } from './tools'
 
 const here = fileURLToPath(new URL('.', import.meta.url))
 const dataPath = process.env.NYC_DATA_PATH ?? resolve(here, '../../public/data/nyc.json')
@@ -14,6 +15,13 @@ let cached: NycDataset | null = null
 function nyc(): NycDataset {
   cached ??= decodeNyc(JSON.parse(readFileSync(dataPath, 'utf8')) as RawNycFile)
   return cached
+}
+
+const ukPath = process.env.UK_DATA_PATH ?? resolve(here, '../../public/data/uk.json')
+let ukCached: UkDataset | null = null
+function uk(): UkDataset {
+  ukCached ??= decodeUk(JSON.parse(readFileSync(ukPath, 'utf8')) as RawUkFile)
+  return ukCached
 }
 
 const MAX_SCHEDULE_BYTES = 5_000_000
@@ -60,6 +68,23 @@ server.registerTool(
     annotations: readOnly,
   },
   (args) => respond(() => compareReports(nyc(), args)),
+)
+
+server.registerTool(
+  'compare_uk_returns',
+  {
+    title: 'Compare two UK major projects returns',
+    description:
+      "UK Government Major Projects Portfolio: compares two annual returns. Counts projects whose end date moved later or earlier, and lists those whose department's schedule narrative says the end date did not change although the published date moved later. Optionally scoped to one department (e.g. MOD, HO, DFT).",
+    inputSchema: {
+      from: z.string().optional().describe('Return id like "202503" or label like "2024-25 return". Defaults to the one before "to".'),
+      to: z.string().optional().describe('Return id or label. Defaults to the latest.'),
+      department: z.string().optional().describe('Department code, e.g. MOD, HO, DFT, DESNZ'),
+      limit: z.number().int().min(1).max(100).optional(),
+    },
+    annotations: readOnly,
+  },
+  (args) => respond(() => compareUkReturnsTool(uk(), args)),
 )
 
 server.registerTool(

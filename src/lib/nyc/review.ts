@@ -278,5 +278,10 @@ export function nycReviewModel(ds: NycDataset, from: string, to: string): Review
       { key: 'construction', label: 'Construction' },
     ],
     itemNoun: 'project',
+    searchHint: 'Project, id, agency or borough',
+    historyText: {
+      caption: 'Completion date in every report this project appears in. The compared reports are highlighted.',
+      reason: 'Reason given',
+    },
   }
 }

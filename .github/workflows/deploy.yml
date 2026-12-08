@@ -30,6 +30,8 @@ jobs:
       - run: npm ci
       - name: Refresh NYC data (falls back to the committed snapshot)
         run: npm run data:nyc || echo "NYC Open Data unavailable; using committed snapshot"
+      - name: Refresh UK major projects data
+        run: npm run data:uk || echo "GOV.UK unavailable; using committed snapshot"
       - run: npm ci --prefix mcp
       - run: npm run typecheck
       - run: npm test

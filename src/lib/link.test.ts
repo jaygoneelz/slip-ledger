@@ -14,6 +14,12 @@ describe('shareable links', () => {
     expect(readLink(link)).toEqual({ source: 'sample', item: 'T08' })
   })
 
+  it('round-trips a UK view with its returns', () => {
+    const link = writeLink({ source: 'uk', from: '202503', to: '202603', item: 'MOD_0461_2122-Q3' })
+    expect(link).toBe('?data=uk&from=202503&to=202603&item=MOD_0461_2122-Q3')
+    expect(readLink(link)).toEqual({ source: 'uk', from: '202503', to: '202603', item: 'MOD_0461_2122-Q3' })
+  })
+
   it('ignores malformed or empty values', () => {
     expect(readLink('?from=2026-01&to=<script>&item=%20')).toEqual({ source: 'nyc' })
     expect(writeLink({ source: 'nyc' })).toBe('')

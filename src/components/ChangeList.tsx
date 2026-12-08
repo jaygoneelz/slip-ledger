@@ -72,7 +72,7 @@ export function ChangeList({ model, items, filters, onFilters, selectedId, onSel
           <input
             id="change-search"
             type="search"
-            placeholder={model.source === 'nyc' ? 'Project, id, agency or borough' : 'Task id, name or company'}
+            placeholder={model.searchHint}
             value={filters.query}
             onChange={(e) => set({ query: e.target.value })}
           />

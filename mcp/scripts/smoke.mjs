@@ -16,6 +16,7 @@ const calls = [
   ['search_projects', { query: 'library', limit: 3 }],
   ['project_history', { project: 'DDC 4180' }],
   ['find_slips', { from: '202305', to: '202309', reasonGiven: 'no' }],
+  ['compare_uk_returns', { department: 'MOD', limit: 2 }],
   ['compare_schedule_files', { baselinePath: process.argv[2], updatePath: process.argv[3] }],
 ]
 for (const [name, args] of calls) {

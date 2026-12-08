@@ -349,6 +349,7 @@ summary {
 }
 
 .callout {
+  white-space: pre-line;
   padding: 8px 10px;
   border-radius: var(--radius);
   border-left: 3px solid;

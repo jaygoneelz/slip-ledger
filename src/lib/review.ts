@@ -6,7 +6,7 @@ import type { Chip } from './labels'
  * never know where the data came from.
  */
 export interface ReviewModel {
-  source: 'nyc' | 'tasks'
+  source: 'nyc' | 'uk' | 'tasks'
   beforeName: string
   afterName: string
   figures: Figure[]
@@ -24,6 +24,9 @@ export interface ReviewModel {
   markers: Marker[]
   legend: LegendEntry[]
   itemNoun: string
+  searchHint: string
+  /** Wording for the per-item history table, where the source has one. */
+  historyText?: { caption: string; reason: string }
 }
 
 export interface Figure {

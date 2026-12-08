@@ -78,7 +78,7 @@ export function DetailsPanel({ model, selectedId, onSelect, shareable }: Props) 
         )}
 
         <div className="details__main">
-          <div className="table-wrap">
+          <div className="table-wrap" tabIndex={0} role="region" aria-label="Before and after values">
             <table className="compare">
               <caption className="visually-hidden">
                 {model.beforeName} and {model.afterName} values for {item.label}
@@ -121,16 +121,16 @@ export function DetailsPanel({ model, selectedId, onSelect, shareable }: Props) 
           {item.history && (
             <div className="details__section">
               <h3>Forecast history</h3>
-              <p className="muted small">Completion date in every report this project appears in. The compared reports are highlighted.</p>
-              <div className="table-wrap">
+              <p className="muted small">{model.historyText?.caption}</p>
+              <div className="table-wrap" tabIndex={0} role="region" aria-label="Forecast history">
                 <table className="history">
-                  <caption className="visually-hidden">Forecast completion by report for {item.label}</caption>
+                  <caption className="visually-hidden">Forecast {model.source === 'uk' ? 'end date by return' : 'completion by report'} for {item.label}</caption>
                   <thead>
                     <tr>
-                      <th scope="col">Report</th>
-                      <th scope="col">Completion</th>
+                      <th scope="col">{model.source === 'uk' ? 'Return' : 'Report'}</th>
+                      <th scope="col">{model.source === 'uk' ? 'End date' : 'Completion'}</th>
                       <th scope="col">Change</th>
-                      <th scope="col">Reason given</th>
+                      <th scope="col">{model.historyText?.reason ?? 'Reason given'}</th>
                     </tr>
                   </thead>
                   <tbody>

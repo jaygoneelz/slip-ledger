@@ -1,7 +1,8 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { decodeNyc, type RawNycFile } from '../../src/lib/nyc/data'
-import { compareReports, compareScheduleFiles, findSlips, listReports, projectHistoryTool, searchProjects, ToolInputError } from './tools'
+import { decodeUk, type RawUkFile } from '../../src/lib/uk/data'
+import { compareReports, compareScheduleFiles, compareUkReturnsTool, findSlips, listReports, projectHistoryTool, searchProjects, ToolInputError } from './tools'
 
 const ds = decodeNyc(JSON.parse(readFileSync('public/data/nyc.json', 'utf8')) as RawNycFile)
 const latest = ds.periods[ds.periods.length - 1]!
@@ -81,5 +82,28 @@ describe('agency scope', () => {
     const ddc = compareReports(ds, { from: '202601', to: '202605', agency: 'DDC' })
     expect(ddc.counts.projectsInLaterReport).toBeLessThan(all.counts.projectsInLaterReport)
     expect(ddc.counts.projectsInLaterReport).toBeGreaterThan(0)
+  })
+})
+
+describe('UK tool', () => {
+  const uk = decodeUk(JSON.parse(readFileSync('public/data/uk.json', 'utf8')) as RawUkFile)
+
+  it('compares the latest two returns and lists narrative mismatches with both dates', () => {
+    const r = compareUkReturnsTool(uk, {})
+    expect(r.from).toBe('2024-25 return')
+    expect(r.to).toBe('2025-26 return')
+    expect(r.mismatches.length).toBe(r.counts.laterNarrativeSaysUnchanged)
+    for (const m of r.mismatches) {
+      expect(m.daysMoved).toBeGreaterThan(0)
+      expect(m.narrative).toMatch(/end[- ]?date/i)
+    }
+    expect(r.source.publisher).toMatch(/NISTA|Infrastructure/)
+  })
+
+  it('scopes to a department and accepts labels', () => {
+    const r = compareUkReturnsTool(uk, { from: '2024-25 return', to: '202603', department: 'mod' })
+    expect(r.mismatches.every((m) => m.department.startsWith('MOD'))).toBe(true)
+    expect(() => compareUkReturnsTool(uk, { department: 'XYZ' })).toThrow(/Unknown department/)
+    expect(() => compareUkReturnsTool(uk, { to: '1999' })).toThrow(/Unknown return/)
   })
 })

@@ -5,6 +5,9 @@ import { compareNycPeriods, firstReasonPeriod, nycStats, projectHistory, type Ny
 import { agencyName, periodLabel, projectLabel, shortReason, type NycDataset } from '../../src/lib/nyc/data'
 import { buildNycSummary } from '../../src/lib/nyc/review'
 import { parseScheduleFile } from '../../src/lib/parse'
+import { compareUkReturns, ukStats } from '../../src/lib/uk/compare'
+import { deptName, ukPeriodLabel, ukProjectLabel, type UkDataset } from '../../src/lib/uk/data'
+import { buildUkSummary } from '../../src/lib/uk/review'
 import { buildImpactSummary } from '../../src/lib/summary'
 
 export class ToolInputError extends Error {}
@@ -231,5 +234,62 @@ export function compareScheduleFiles(baseline: { text: string; name: string }, u
     })),
     summary: buildImpactSummary(diff),
     note: 'Calendar days, finish-to-start links. Critical path uses the scheduled dates as early dates and a backward pass for total float.',
+  }
+}
+
+function ukReturn(ds: UkDataset, value: string | undefined, fallback: string): string {
+  if (!value) return fallback
+  const v = value.trim().toLowerCase()
+  const hit = ds.periods.find((p) => p === v || ukPeriodLabel(p).toLowerCase() === v || ukPeriodLabel(p).toLowerCase() === `${v} return`)
+  if (hit) return hit
+  throw new ToolInputError(`Unknown return "${value}". Available: ${ds.periods.map((p) => `${p} (${ukPeriodLabel(p)})`).join(', ')}`)
+}
+
+export function compareUkReturnsTool(ds: UkDataset, args: { from?: string; to?: string; department?: string; limit?: number }) {
+  const to = ukReturn(ds, args.to, ds.periods[ds.periods.length - 1]!)
+  const prev = ds.periods[ds.periods.indexOf(to) - 1]
+  if (!prev && !args.from) throw new ToolInputError(`${ukPeriodLabel(to)} is the first return; there is nothing earlier to compare with.`)
+  const from = ukReturn(ds, args.from, prev!)
+  if (from >= to) throw new ToolInputError('"from" must be an earlier return than "to".')
+
+  const dept = args.department?.trim().toUpperCase()
+  if (dept && ![...ds.projects.values()].some((p) => p.dept === dept)) {
+    throw new ToolInputError(`Unknown department "${args.department}". Known: ${[...new Set([...ds.projects.values()].map((p) => p.dept))].sort().join(', ')}`)
+  }
+  const full = compareUkReturns(ds, from, to)
+  const cmp = dept ? { ...full, changes: full.changes.filter((c) => c.project.dept === dept) } : full
+  const s = ukStats(cmp)
+  const limit = Math.min(Math.max(args.limit ?? 25, 1), 100)
+  return {
+    from: ukPeriodLabel(from),
+    to: ukPeriodLabel(to),
+    department: dept ? deptName(dept) : 'All departments',
+    counts: {
+      endDateLater: s.slips.length,
+      laterNarrativeSaysUnchanged: s.mismatches.length,
+      endDateEarlier: s.earlier.length,
+      medianSlipDays: s.medianSlip,
+      stoppedPublishingEndDate: s.withheld,
+      joinedPortfolio: s.added,
+      leftPortfolio: s.removed,
+    },
+    mismatches: s.mismatches.slice(0, limit).map((c) => ({
+      id: c.key,
+      project: `${ukProjectLabel(c.project)} ${c.project.name}`,
+      department: deptName(c.project.dept),
+      endDateBefore: c.before?.end ?? null,
+      endDateAfter: c.after?.end ?? null,
+      daysMoved: c.delta,
+      narrative: c.after?.narrative ?? null,
+    })),
+    largestSlips: s.slips.slice(0, limit).map((c) => ({
+      id: c.key,
+      project: `${ukProjectLabel(c.project)} ${c.project.name}`,
+      department: c.project.dept,
+      daysMoved: c.delta,
+      narrativeSaysUnchanged: c.group === 'mismatch',
+    })),
+    summary: dept ? undefined : buildUkSummary(cmp, s, (key) => ds.projects.get(key)!.name),
+    source: { dataset: ds.source.name, publisher: ds.source.publisher, links: ds.source.datasets, snapshot: ds.source.fetchedAt },
   }
 }

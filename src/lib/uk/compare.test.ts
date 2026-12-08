@@ -1,0 +1,145 @@
+import { describe, expect, it } from 'vitest'
+import { compareUkReturns, saysEndDateUnchanged, ukHistory, ukStats } from './compare'
+import { decodeUk, type RawUkFile } from './data'
+
+const UNCHANGED = "Compared to financial year 24/25-Q4, the programme's end-date at 25/26-Q4 remained the same at 31/12/2027."
+const INCREASED = "Compared to financial year 24/25-Q4, the project's end-date at 25/26-Q4 has increased from Dec 2026 to Dec 2027. This is primarily due to replanning."
+
+function file(snapshots: RawUkFile['snapshots']): RawUkFile {
+  return {
+    source: { name: 'GMPP', publisher: 'NISTA', datasets: [], fetchedAt: '2026-12-08' },
+    periods: ['202403', '202503', '202603'],
+    projects: [
+      ['MOD_0001_2122-Q1', 'MOD', 'Radar', 'Military Capability', 'A radar.'],
+      ['DFT_0002_2122-Q1', 'DFT', 'Bridge', 'Infrastructure and Construction', null],
+      ['HO_0003_2122-Q1', 'HO', 'Cameras', 'Government Transformation and Service Delivery', null],
+      ['CO_0004_2122-Q1', 'CO', 'Hubs', 'Government Transformation and Service Delivery', null],
+      ['DFE_0005_2122-Q1', 'DFE', 'Schools', 'Infrastructure and Construction', null],
+    ],
+    snapshots,
+  }
+}
+
+const row = (i: number, end: string | null, narrative: string | null, note: string | null = null, range: [string | null, string | null] = [null, null]) =>
+  [i, '2020-01-01', end, note, narrative, 100, 'AMBER|IPA', ...range] as RawUkFile['snapshots'][string][number]
+
+describe('saysEndDateUnchanged', () => {
+  it('reads the end-date sentence', () => {
+    expect(saysEndDateUnchanged(UNCHANGED)).toBe(true)
+    expect(saysEndDateUnchanged("the project's end-date at 25/26-Q4 remains the same date (29/03/30)")).toBe(true)
+    expect(saysEndDateUnchanged('Compared with Q4 2024/25, the project’s end date at Q4 2025/26 remains unchanged at 29 March 2030.')).toBe(true)
+  })
+
+  it('is false when the narrative describes a change anywhere', () => {
+    expect(saysEndDateUnchanged(INCREASED)).toBe(false)
+    expect(saysEndDateUnchanged(`${UNCHANGED} The project was re-baselined in October.`)).toBe(false)
+    expect(saysEndDateUnchanged('The end date remained the same, but delays to testing have moved go-live.')).toBe(false)
+  })
+
+  it('ignores "unchanged" claims about other things', () => {
+    expect(saysEndDateUnchanged('The budget remained the same. Delivery is on track.')).toBe(false)
+    expect(saysEndDateUnchanged(null)).toBe(false)
+  })
+})
+
+describe('compareUkReturns', () => {
+  const ds = decodeUk(
+    file({
+      '202403': [row(0, '2027-12-31', UNCHANGED), row(1, '2026-12-31', null), row(2, '2028-03-30', null), row(3, '2030-03-31', null)],
+      '202503': [row(0, '2027-12-31', UNCHANGED), row(1, '2026-12-31', null), row(2, '2028-03-30', null), row(3, '2030-03-31', null)],
+      '202603': [
+        row(0, '2033-05-02', UNCHANGED),
+        row(1, '2027-12-31', INCREASED),
+        row(2, '2028-03-01', 'Brought forward.'),
+        row(4, null, 'Too early.', 'Not yet set'),
+      ],
+    }),
+  )
+
+  it('flags a later end date whose narrative says it did not change', () => {
+    const cmp = compareUkReturns(ds, '202503', '202603')
+    const radar = cmp.changes.find((c) => c.key === 'MOD_0001_2122-Q1')!
+    expect(radar.group).toBe('mismatch')
+    expect(radar.delta).toBe(1949)
+    expect(radar.kinds).toContain('saysUnchanged')
+    expect(radar.mismatches).toEqual([{ period: '202603', previous: '202503', before: '2027-12-31', after: '2033-05-02', delta: 1949 }])
+  })
+
+  it('groups explained slips, earlier dates and portfolio moves', () => {
+    const cmp = compareUkReturns(ds, '202503', '202603')
+    const byKey = Object.fromEntries(cmp.changes.map((c) => [c.key, c]))
+    expect(byKey['DFT_0002_2122-Q1']!.group).toBe('slip')
+    expect(byKey['HO_0003_2122-Q1']!.group).toBe('earlier')
+    expect(byKey['CO_0004_2122-Q1']!.kinds).toEqual(['removed'])
+    expect(byKey['DFE_0005_2122-Q1']!.kinds).toEqual(['added'])
+    expect(cmp.changes.map((c) => c.group)).toEqual(['mismatch', 'slip', 'earlier', 'other', 'other'])
+  })
+
+  it('checks each year in a wider window against its own narrative', () => {
+    const cmp = compareUkReturns(ds, '202403', '202603')
+    const radar = cmp.changes.find((c) => c.key === 'MOD_0001_2122-Q1')!
+    expect(radar.group).toBe('mismatch')
+    expect(radar.mismatches.map((m) => m.period)).toEqual(['202603'])
+  })
+
+  it('does not flag a few days of drift', () => {
+    const tiny = decodeUk(file({ '202403': [], '202503': [row(0, '2026-12-31', UNCHANGED)], '202603': [row(0, '2027-01-01', UNCHANGED)] }))
+    const c = compareUkReturns(tiny, '202503', '202603').changes[0]!
+    expect(c.group).toBe('slip')
+    expect(c.kinds).not.toContain('saysUnchanged')
+  })
+
+  it('does not flag a move that stays inside last year\'s published range', () => {
+    const ranged = decodeUk(
+      file({
+        '202403': [],
+        '202503': [row(0, '2030-05-01', UNCHANGED, null, ['2029-12-31', '2031-12-31']), row(1, '2033-03-31', UNCHANGED, null, ['2033-03-31', '2033-03-31'])],
+        '202603': [row(0, '2030-11-30', UNCHANGED), row(1, '2033-07-28', UNCHANGED)],
+      }),
+    )
+    const cmp = compareUkReturns(ranged, '202503', '202603')
+    expect(cmp.changes.find((c) => c.key === 'MOD_0001_2122-Q1')!.group).toBe('slip')
+    expect(cmp.changes.find((c) => c.key === 'DFT_0002_2122-Q1')!.group).toBe('mismatch')
+  })
+
+  it('records an end date that is withheld or set', () => {
+    const w = decodeUk(
+      file({
+        '202403': [],
+        '202503': [row(0, '2030-01-01', null), row(1, null, null, 'Not yet set')],
+        '202603': [row(0, null, null, 'Withheld under FOI section 24'), row(1, '2031-01-01', null)],
+      }),
+    )
+    const cmp = compareUkReturns(w, '202503', '202603')
+    expect(cmp.changes.find((c) => c.key === 'MOD_0001_2122-Q1')!.kinds).toEqual(['dateWithheld'])
+    expect(cmp.changes.find((c) => c.key === 'DFT_0002_2122-Q1')!.kinds).toEqual(['dateSet'])
+  })
+
+  it('rejects reversed or unknown returns', () => {
+    expect(() => compareUkReturns(ds, '202603', '202503')).toThrow(/earlier/)
+    expect(() => compareUkReturns(ds, '201903', '202603')).toThrow(/Unknown/)
+  })
+
+  it('summarises slips and mismatches by department', () => {
+    const s = ukStats(compareUkReturns(ds, '202503', '202603'))
+    expect(s.slips.map((c) => c.key)).toEqual(['MOD_0001_2122-Q1', 'DFT_0002_2122-Q1'])
+    expect(s.mismatches).toHaveLength(1)
+    expect(s.medianSlip).toBe(Math.round((1949 + 365) / 2))
+    expect(s.deptMismatch).toEqual([['MOD', 1, 1]])
+    expect(s.added).toBe(1)
+    expect(s.removed).toBe(1)
+  })
+})
+
+describe('ukHistory', () => {
+  it('lists every return with the change from the one before', () => {
+    const ds = decodeUk(
+      file({ '202403': [row(0, '2027-12-31', UNCHANGED)], '202503': [], '202603': [row(0, '2033-05-02', UNCHANGED)] }),
+    )
+    expect(ukHistory(ds, 'MOD_0001_2122-Q1').map((h) => [h.period, h.snapshot?.end ?? null, h.change])).toEqual([
+      ['202403', '2027-12-31', null],
+      ['202503', null, null],
+      ['202603', '2033-05-02', 1949],
+    ])
+  })
+})

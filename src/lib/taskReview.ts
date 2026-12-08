@@ -154,5 +154,6 @@ export function taskReviewModel(diff: ScheduleDiff): ReviewModel {
       { key: 'critical', label: 'Critical (update)' },
     ],
     itemNoun: 'task',
+    searchHint: 'Task id, name or company',
   }
 }

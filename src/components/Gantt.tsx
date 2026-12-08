@@ -146,7 +146,7 @@ export function Gantt({ model, items, selectedId, selectionTick, onSelect }: Pro
         <div className="gantt__viewport" ref={viewportRef}>
           <div className="gantt__canvas" style={{ ['--timeline-w' as string]: `${totalDays * dw}px` }}>
             <div className="gantt__scale" aria-hidden="true">
-              <div className="gantt__corner">{model.source === 'nyc' ? 'Project' : 'Task'}</div>
+              <div className="gantt__corner">{model.source === 'tasks' ? 'Task' : 'Project'}</div>
               <div className="gantt__axis">
                 {ticks.map((t) => (
                   <span key={t.day} className="gantt__month" style={{ left: (t.day - origin) * dw }}>
@@ -244,7 +244,7 @@ export function Gantt({ model, items, selectedId, selectionTick, onSelect }: Pro
         </div>
       )}
       <p className="hint">
-        Click a row or use ↑ ↓ in the chart. Dashed bars show the {model.source === 'nyc' ? 'earlier report' : 'baseline'}.
+        Click a row or use ↑ ↓ in the chart. Dashed bars show the {model.source === 'tasks' ? 'baseline' : model.beforeName}.
       </p>
     </section>
   )
