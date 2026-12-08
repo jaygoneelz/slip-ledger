@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { compareUkReturns, saysEndDateUnchanged, ukHistory, ukStats } from './compare'
+import { compareUkReturns, endDateClaim, saysEndDateUnchanged, ukHistory, ukStats } from './compare'
 import { decodeUk, type RawUkFile } from './data'
 
 const UNCHANGED = "Compared to financial year 24/25-Q4, the programme's end-date at 25/26-Q4 remained the same at 31/12/2027."
@@ -20,6 +20,9 @@ function file(snapshots: RawUkFile['snapshots']): RawUkFile {
   }
 }
 
+const SAME = "Compared to financial year 24/25-Q4, the project's end-date at 25/26-Q4 remained the same."
+const SAME_2033 = "Compared to financial year 24/25-Q4, the project's end-date at 25/26-Q4 remained the same at 31/03/2033."
+
 const row = (i: number, end: string | null, narrative: string | null, note: string | null = null, range: [string | null, string | null] = [null, null]) =>
   [i, '2020-01-01', end, note, narrative, 100, 'AMBER|IPA', ...range] as RawUkFile['snapshots'][string][number]
 
@@ -34,6 +37,36 @@ describe('saysEndDateUnchanged', () => {
     expect(saysEndDateUnchanged(INCREASED)).toBe(false)
     expect(saysEndDateUnchanged(`${UNCHANGED} The project was re-baselined in October.`)).toBe(false)
     expect(saysEndDateUnchanged('The end date remained the same, but delays to testing have moved go-live.')).toBe(false)
+  })
+
+  it('rejects real sentences that only look like an unchanged claim', () => {
+    for (const n of [
+      'The programme scheduled end date remains changed.',
+      "Compared to financial year 24/25-Q4, the project's end-date at 25/26-Q4 remains undetermined.",
+      'The end date remains in the range 2050-2060.',
+      'The main driver for the project end date remains aligned with the vessel build.',
+      'While the programme remains at RED, this has not impacted the programmes end date.',
+    ]) {
+      expect(saysEndDateUnchanged(n), n).toBe(false)
+    }
+  })
+
+  it('accepts the wordings departments actually use', () => {
+    for (const n of [
+      "the project's end-date at 22/23-Q4 remained schedule to finish on 2030-03-31.",
+      "the programme's end-date at 23/24-Q4 remained scheduled to finish on 2032-09-30.",
+      "the project's end-date at 24/25-Q4 remained at 31/03/2030.",
+      'No change in project end-date.',
+    ]) {
+      expect(saysEndDateUnchanged(n), n).toBe(true)
+    }
+  })
+
+  it('returns the matched sentence and any date it quotes', () => {
+    expect(endDateClaim(`${UNCHANGED} Other text.`)).toEqual({ sentence: UNCHANGED, quoted: '2027-12-31' })
+    expect(endDateClaim("the project's end-date at 25/26-Q4 remains the same date (29/03/30)")?.quoted).toBe('2030-03-29')
+    expect(endDateClaim('the project’s end date at Q4 2025/26 remains unchanged at 29 March 2030.')?.quoted).toBe('2030-03-29')
+    expect(endDateClaim("the project's end-date at 25/26-Q4 remained the same.")?.quoted).toBeNull()
   })
 
   it('ignores "unchanged" claims about other things', () => {
@@ -61,8 +94,10 @@ describe('compareUkReturns', () => {
     const radar = cmp.changes.find((c) => c.key === 'MOD_0001_2122-Q1')!
     expect(radar.group).toBe('mismatch')
     expect(radar.delta).toBe(1949)
-    expect(radar.kinds).toContain('saysUnchanged')
-    expect(radar.mismatches).toEqual([{ period: '202603', previous: '202503', before: '2027-12-31', after: '2033-05-02', delta: 1949 }])
+    expect(radar.kinds).toContain('quotesOldDate')
+    expect(radar.mismatches).toEqual([
+      { period: '202603', previous: '202503', before: '2027-12-31', after: '2033-05-02', delta: 1949, sentence: UNCHANGED, quoted: '2027-12-31', quotesOldDate: true },
+    ])
   })
 
   it('groups explained slips, earlier dates and portfolio moves', () => {
@@ -93,13 +128,33 @@ describe('compareUkReturns', () => {
     const ranged = decodeUk(
       file({
         '202403': [],
-        '202503': [row(0, '2030-05-01', UNCHANGED, null, ['2029-12-31', '2031-12-31']), row(1, '2033-03-31', UNCHANGED, null, ['2033-03-31', '2033-03-31'])],
-        '202603': [row(0, '2030-11-30', UNCHANGED), row(1, '2033-07-28', UNCHANGED)],
+        '202503': [row(0, '2030-05-01', UNCHANGED, null, ['2029-12-31', '2031-12-31']), row(1, '2033-03-31', SAME_2033, null, ['2033-03-31', '2033-03-31'])],
+        '202603': [row(0, '2030-11-30', SAME), row(1, '2033-07-28', SAME_2033)],
       }),
     )
     const cmp = compareUkReturns(ranged, '202503', '202603')
     expect(cmp.changes.find((c) => c.key === 'MOD_0001_2122-Q1')!.group).toBe('slip')
     expect(cmp.changes.find((c) => c.key === 'DFT_0002_2122-Q1')!.group).toBe('mismatch')
+  })
+
+  it('separates a narrative quoting last year\'s date from one quoting the new date', () => {
+    const quotesNew = "Compared to financial year 24/25-Q4, the project's end-date at 25/26-Q4 remains the same date (29/03/30)"
+    const ds2 = decodeUk(
+      file({
+        '202403': [],
+        '202503': [row(0, '2028-03-30', null), row(1, '2028-10-01', "the project's end-date at 24/25-Q4 remained at 31/03/2030."), row(2, '2031-06-30', null)],
+        '202603': [row(0, '2030-03-30', quotesNew), row(1, '2030-03-31', "the project's end-date at 25/26-Q4 remained the same."), row(2, '2032-03-31', "the project's end-date at 25/26-Q4 remained the same.")],
+      }),
+    )
+    const byKey = Object.fromEntries(compareUkReturns(ds2, '202503', '202603').changes.map((c) => [c.key, c]))
+    // Quotes the new date: last year's date column, not the narrative, is the odd one out.
+    expect(byKey['MOD_0001_2122-Q1']!.group).toBe('slip')
+    expect(byKey['MOD_0001_2122-Q1']!.kinds).not.toContain('saysUnchanged')
+    // No date quoted, but last year's narrative already gave this year's date.
+    expect(byKey['DFT_0002_2122-Q1']!.kinds).not.toContain('saysUnchanged')
+    // No date quoted either way: noted on the item, kept out of the headline group.
+    expect(byKey['HO_0003_2122-Q1']!.group).toBe('slip')
+    expect(byKey['HO_0003_2122-Q1']!.kinds).toContain('saysUnchanged')
   })
 
   it('records an end date that is withheld or set', () => {

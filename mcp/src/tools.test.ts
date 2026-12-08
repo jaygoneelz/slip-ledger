@@ -92,10 +92,13 @@ describe('UK tool', () => {
     const r = compareUkReturnsTool(uk, {})
     expect(r.from).toBe('2024-25 return')
     expect(r.to).toBe('2025-26 return')
-    expect(r.mismatches.length).toBe(r.counts.laterNarrativeSaysUnchanged)
+    expect(r.mismatches.length).toBe(r.counts.laterNarrativeGivesLastYearsDate)
     for (const m of r.mismatches) {
       expect(m.daysMoved).toBeGreaterThan(0)
-      expect(m.narrative).toMatch(/end[- ]?date/i)
+      for (const e of m.evidence) {
+        expect(e.narrativeSentence).toMatch(/end[- ]?date/i)
+        expect(e.publishedEndAfter > e.publishedEndBefore).toBe(true)
+      }
     }
     expect(r.source.publisher).toMatch(/NISTA|Infrastructure/)
   })

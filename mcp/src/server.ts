@@ -75,7 +75,7 @@ server.registerTool(
   {
     title: 'Compare two UK major projects returns',
     description:
-      "UK Government Major Projects Portfolio: compares two annual returns. Counts projects whose end date moved later or earlier, and lists those whose department's schedule narrative says the end date did not change although the published date moved later. Optionally scoped to one department (e.g. MOD, HO, DFT).",
+      "UK Government Major Projects Portfolio: compares two annual returns. Counts projects whose end date moved later or earlier, and lists those whose department's schedule narrative says the end date did not change and still gives last year's date, although the published date moved later. Each comes with the exact sentence and both published dates. Optionally scoped to one department (e.g. MOD, HO, DFT).",
     inputSchema: {
       from: z.string().optional().describe('Return id like "202503" or label like "2024-25 return". Defaults to the one before "to".'),
       to: z.string().optional().describe('Return id or label. Defaults to the latest.'),

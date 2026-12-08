@@ -60,10 +60,10 @@ export function App() {
   const uk = useSnapshot<RawUkFile, ReturnType<typeof decodeUk>>('uk.json', decodeUk, source === 'uk', attempt)
   const remote = source === 'nyc' ? nyc : source === 'uk' ? uk : null
   const available = remote?.status === 'ready' ? remote.data.periods : null
-  // Periods belong to one source; switching source picks that source's latest pair.
-  const [chosen, setChosen] = useState<{ source: SourceId; from: string; to: string } | null>(null)
-  const periods = useMemo(() => (chosen && chosen.source === source ? { from: chosen.from, to: chosen.to } : null), [chosen, source])
-  const setPeriods = (p: { from: string; to: string }) => setChosen({ source, ...p })
+  // Each dated source keeps its own pair, so switching away and back keeps the choice.
+  const [chosen, setChosen] = useState<Partial<Record<SourceId, { from: string; to: string }>>>({})
+  const periods = chosen[source] ?? null
+  const setPeriods = (p: { from: string; to: string }) => setChosen((c) => ({ ...c, [source]: p }))
   const [filters, setFilters] = useState<Filters>(NO_FILTERS)
   const [selectedId, setSelectedId] = useState<string | null>(null)
   // Bumped on every selection so the Gantt re-scrolls even when the same item is picked again.
@@ -72,7 +72,7 @@ export function App() {
   useEffect(() => {
     if (!available || periods) return
     const fromLink = initial.source === source
-    setChosen({ source, ...resolvePeriods(available, fromLink ? initial.from : undefined, fromLink ? initial.to : undefined) })
+    setChosen((c) => ({ ...c, [source]: resolvePeriods(available, fromLink ? initial.from : undefined, fromLink ? initial.to : undefined) }))
   }, [available, periods, initial, source])
 
   const built = useMemo((): { model: ReviewModel | null; error: Error | null } => {

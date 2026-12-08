@@ -23,7 +23,7 @@ describe('UK review model', () => {
     const later = m.items.filter((i) => i.group === 'mismatch' || i.group === 'slip').length
     const mismatch = m.items.filter((i) => i.group === 'mismatch').length
     expect(m.figures.find((f) => f.label === 'End date later')?.value).toBe(String(later))
-    expect(m.figures.find((f) => f.label === 'Later, narrative says unchanged')?.value).toMatch(new RegExp(`^${mismatch} `))
+    expect(m.figures.find((f) => f.label === "Narrative gives last year's date")?.value).toMatch(new RegExp(`^${mismatch} `))
     expect(m.highlights[0]?.ids.every((id) => m.items.some((i) => i.id === id && i.group === 'mismatch'))).toBe(true)
     expect(new Set(m.items.map((i) => i.id)).size).toBe(m.items.length)
   })
@@ -31,9 +31,22 @@ describe('UK review model', () => {
   it('explains each mismatch with both dates and the narrative', () => {
     for (const i of m.items.filter((x) => x.group === 'mismatch')) {
       expect(i.note?.tone).toBe('warning')
-      expect(i.note?.text).toMatch(/says the end date did not change/)
+      expect(i.note?.text).toMatch(/says the end date did not change and gives .+, last year's date/)
       expect(i.note?.text).toMatch(/Narrative: “/)
     }
+  })
+
+  it('flags exactly the eight hand-checked cases in the 2025-26 return', () => {
+    // Each narrative gives last year's published date while this year's date is later.
+    expect(m.items.filter((i) => i.group === 'mismatch').map((i) => i.id).sort()).toEqual(
+      ['MOD_0055_1112-Q1', 'MOD_0056_2122-Q3', 'MOD_0107_1617-Q1', 'MOD_0112_1718-Q1', 'MOD_0116_1718-Q2', 'MOD_0125_2021-Q4', 'MOD_0137_2122-Q1', 'MOD_0141_2122-Q1'],
+    )
+    const byPrefix = (p: string) => m.items.find((i) => i.id.startsWith(p))!
+    // The reviewer's counter-examples: last year's date column was the odd one out, or the narrative gives the new date.
+    expect(byPrefix('BEIS_0014').group).toBe('slip')
+    expect(byPrefix('HO_0332').group).toBe('slip')
+    // A range with no mid point is a dated slip, not a withheld date.
+    expect(byPrefix('DEFRA_0349').kinds).toContain('later')
   })
 
   it('agrees with a plain recount of later end dates', () => {

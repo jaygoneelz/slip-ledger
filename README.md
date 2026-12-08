@@ -6,7 +6,7 @@ See what moved between two schedule updates, and whether anyone explained why.
 
 ![May 2026 vs January 2026 NYC report: impact summary, change list and Gantt](docs/screenshots/desktop-overview.png)
 
-The app runs on **real public data**: New York City's [Capital Projects Dashboard](https://www.nyc.gov/site/capitalprojects/index.page). It also ships a fictional 40-task contractor programme to demonstrate task-level checks (critical path, finish drivers), and you can load your own schedules.
+The app runs on **real public data** from two places: New York City's [Capital Projects Dashboard](https://www.nyc.gov/site/capitalprojects/index.page) and the UK [Government Major Projects Portfolio](https://www.gov.uk/government/collections/major-projects-data). It also ships a fictional 40-task contractor programme to demonstrate task-level checks (critical path, finish drivers), and you can load your own schedules.
 
 ## The problem
 
@@ -21,9 +21,18 @@ The city publishes all of this as one row per project per report. To answer "wha
 - The largest unexplained slip is the New York Public Library pedestrian improvements, which moved **1,098 days** later in a single report.
 - Across all eight report-to-report updates since reasons were first collected (January 2024 to May 2026), **994 of 3,406 forecast slips (29%)** had no reason recorded.
 
+**The UK version.** Every March, each UK department files a return for its largest projects: an end date, plus a sentence on whether that date changed. In the 2025-26 return, compared with 2024-25:
+
+- **65 of 187 projects** have a later end date. The median move is **467 days**.
+- For **8 of them**, all Ministry of Defence programmes, the department's narrative says the end date did not change and still gives last year's date. Land ISTAR's narrative says its end date "remained the same at 31/12/2027"; the date published beside it is 2 May 2033.
+
+![2025-26 UK return: Land ISTAR's narrative gives 31/12/2027 while the published end date is 2 May 2033](docs/screenshots/desktop-uk-mismatch.png)
+
+I read all eight narratives against both dates. The detector and its guards are in [ADR-0006](docs/adr/0006-uk-major-projects-as-second-source.md).
+
 ## Who it's for
 
-- **Oversight and audit staff** (comptroller, council, agency PMOs) preparing questions before a capital-programme review.
+- **Oversight and audit staff** (NYC comptroller and council, the UK National Audit Office and select committees, agency PMOs) preparing questions before a capital-programme review.
 - **Journalists and residents** following a specific project, who want its whole forecast history in one place.
 - **Planners and project managers** comparing two versions of their own programme. Load your files, and the same review works at task level with critical path.
 
@@ -31,12 +40,13 @@ Any construction project has the same job each month: when the update lands, fin
 
 ## What it does
 
+- **Compare any two UK returns.** Projects are grouped into *later, narrative gives last year's date*, *later*, *earlier* and other changes (joined or left the portfolio, end date withheld under FOI, delivery confidence changed). The details panel quotes the narrative next to both dates.
 - **Compare any two NYC reports.** The app finds projects that finish later or earlier, change phase, complete, get added to the dashboard or drop off it.
 - **Slips grouped by whether a reason was given.** The groups are *no reason given*, *reason given* and *earlier*, and slips are sorted by size. Filter by change type and agency, or search by project, id, borough or description.
 - **Gantt.** Bars from the earlier report appear dashed behind the later ones, and the later bar is split into design, procurement and construction phases. Selecting a project scrolls to it and highlights it.
 - **Details panel.** Shows before and after values, the recorded reasons, and the project's **forecast history across every report**, so you can see whether a project slips repeatedly.
 - **Impact summary.** A plain-English paragraph you can copy into a briefing. It is generated from the data, with no AI calls.
-- **Shareable links.** The address bar always holds the current view, so a link like [`?from=202601&to=202605&item=DDC-4180`](https://jaygoneelz.github.io/slip-ledger/?from=202601&to=202605&item=DDC-4180) opens that comparison with that project selected. Each details panel has a *Copy link* button.
+- **Shareable links.** The address bar always holds the current view, so a link like [`?from=202601&to=202605&item=DDC-4180`](https://jaygoneelz.github.io/slip-ledger/?from=202601&to=202605&item=DDC-4180) or [`?data=uk&item=MOD_0056_2122-Q3`](https://jaygoneelz.github.io/slip-ledger/?data=uk&from=202503&to=202603&item=MOD_0056_2122-Q3) opens that comparison with that project selected. Each details panel has a *Copy link* button.
 - **Task-level mode** for the sample programme or your own JSON/CSV files: start/finish/duration/predecessor changes, critical path before and after, finish drivers, affected successors.
 - **Accessible:** keyboard navigation for the list and the Gantt, visible focus, WCAG AA contrast, layouts for 375px and 1440px.
 - **Ask Claude about it.** An [MCP server](#ask-claude-mcp-server) exposes the same comparison engine as tools, so an AI assistant answers from computed numbers instead of guessing.
@@ -53,6 +63,10 @@ Any construction project has the same job each month: when the update lands, fin
 flowchart LR
   NYC[NYC Open Data] -->|fetch-nyc.mjs, weekly| Snap[public/data/nyc.json]
   Snap --> NycCmp[nyc/compare.ts]
+  GOV[GOV.UK major projects data] -->|fetch-uk.mjs, weekly| UkSnap[public/data/uk.json]
+  UkSnap --> UkCmp[uk/compare.ts]
+  UkCmp --> UkAd[UK adapter]
+  UkAd --> Model
   Files[Sample or your JSON/CSV] --> Diff[diff.ts + criticalPath.ts]
   NycCmp --> NycAd[NYC adapter]
   Diff --> TaskAd[task adapter]
@@ -60,6 +74,7 @@ flowchart LR
   TaskAd --> Model
   Model --> UI[React UI]
   NycCmp --> MCP[MCP tools]
+  UkCmp --> MCP
   Diff --> MCP
 ```
 
@@ -95,12 +110,14 @@ Longer write-ups of these and the data-source choice live in [docs/adr](docs/adr
 - "Which DDC projects slipped with no reason in the latest NYC report?"
 - "Show me the forecast history for the NYPL pedestrian improvements."
 - "Compare the January and May 2026 reports for Parks."
+- "Which UK projects moved their end date while the narrative still gave the old one?"
 - "Here are two programme exports. What's driving the finish date?"
 
 | Tool | Answers |
 | --- | --- |
 | `list_reports` | Which reports exist, and which recorded reasons |
 | `compare_reports` | Portfolio counts, median slip, top reasons and agencies, optionally for one agency |
+| `compare_uk_returns` | UK returns: later and earlier end dates, and projects whose narrative still gives last year's date, with the exact sentence; optionally for one department |
 | `find_slips` | Projects that finished later, filtered by agency, borough, minimum days, reason given or not |
 | `search_projects` | Find a project by name, id, borough or description |
 | `project_history` | One project's forecast, phase, change and reason in every report |
@@ -132,14 +149,16 @@ For Claude Desktop, add this to `claude_desktop_config.json`:
 ## Checked against the source
 
 - For every pair of consecutive reports, the app's computed change in completion date matches the `variance` column NYC publishes, across 6,007 project updates. That check is a Vitest test against the real snapshot (`src/lib/nyc/compare.test.ts`).
+- For the UK data, a test recounts later end dates straight from the snapshot and checks it against the figure the app shows. A second test fails if any return has neither an end date nor a stated reason for leaving it out.
 - The task-level critical path and diff logic are tested on small networks you can check by hand: float on a loose end, a parallel path overtaking, ties, cycles, and inherited vs own slip. The fictional sample's intended story is also pinned in a test.
 
 ## How I used AI coding agents, and how I checked their output
 
 I used Claude as a coding agent. I gave it a written spec (features, stack limits, "ask before adding dependencies or pushing", code-style rules) and asked for evidence at each step:
 
+- **Checked every UK flag by hand, then had it reviewed.** The first version of the UK detector flagged 11 projects. Reading them showed one had published a date range the year before, with the new date inside it. An independent review pass then showed two more where last year's date column, not the narrative, was the odd one out, and that "remains changed" would have matched. I narrowed the headline to narratives that give last year's date, and turned the real sentences into tests.
 - **Checked data claims.** Before choosing NYC, the agent compared it with the UK major-projects data, MTA milestone schedules and city capital-improvement datasets, then queried the live API to confirm the volumes. Profiling the real data exposed the 2024 reason-field cut-off. That corrected an earlier headline figure and became design decision 1.
-- **Tests as the contract.** 87 Vitest tests cover parsing, shareable links, diff, critical path, the NYC comparison and its summary, and every MCP tool, including the published-variance check above. A smoke script also drives the MCP server through the SDK's own client.
+- **Tests as the contract.** 114 Vitest tests cover parsing, shareable links, diff, critical path, the NYC and UK comparisons and their summaries, and every MCP tool, including the published-variance check above. A smoke script also drives the MCP server through the SDK's own client.
 - **Browser checks.** Scripted Playwright runs at 1440px and 375px covered keyboard navigation in both lists, filters, period switching, all three data sources, file upload with good and bad CSVs, Copy, and console errors.
 - **Accessibility and colour checked by tools.** An axe-core scan reports no WCAG 2.1 AA violations, and I ran every text and UI colour pair through the WCAG contrast formula. Those checks led to a darker input border, row labels that keep their visible text, and a validated phase palette.
 
@@ -150,6 +169,7 @@ I used Claude as a coding agent. I gave it a written spec (features, stack limit
 - Task-level critical path uses calendar days and finish-to-start links only ([ADR-0004](docs/adr/0004-date-based-critical-path.md)).
 - The Gantt renders every row; it is fine at NYC's ~1,100 changes per comparison but would need windowing for tens of thousands.
 - GitHub pauses scheduled workflows after 60 days without commits, so the weekly data refresh may need re-enabling from the Actions tab.
+- The UK narrative check is a set of regular expressions. It can miss a narrative that says "unchanged" in unusual words, and it deliberately skips any narrative that also mentions a delay.
 - Browser checks (keyboard, layouts, uploads) were scripted with Playwright outside the repo; there are no component tests in CI yet.
 
 ## Data
@@ -159,6 +179,8 @@ I used Claude as a coding agent. I gave it a written spec (features, stack limit
 - [Capital Projects Dashboard – Citywide Budget and Schedule](https://data.cityofnewyork.us/d/fb86-vt7u) (phase dates and budgets; a project's budget lines are summed, and its phase dates merged to the earliest start and latest end)
 
 Project names and descriptions appear as the agencies publish them, capitals included.
+
+**UK (real):** [Government Major Projects Portfolio data](https://www.gov.uk/government/collections/major-projects-data), National Infrastructure and Service Transformation Authority (formerly the Infrastructure and Projects Authority), under the Open Government Licence v3.0. Four annual returns, 2022-23 to 2025-26: per-department CSVs before 2025, one consolidated CSV after. Projects are joined across years by their GMPP id. Where a return gives an end-date range, the app uses the mid point and shows the range.
 
 **Sample programme (fictional):** `src/data/*.json`, generated by `scripts/generate-demo.mjs`. All project, task and company names are made up.
 
@@ -179,6 +201,7 @@ npm run dev          # local dev server
 npm test             # Vitest
 npm run build        # strict type-check + production build
 npm run data:nyc     # refresh the NYC snapshot from NYC Open Data
+npm run data:uk      # refresh the UK snapshot from GOV.UK
 npm run data:sample  # regenerate the fictional sample programme
 npm run mcp:build    # build the MCP server (after npm ci --prefix mcp)
 ```
@@ -188,9 +211,10 @@ Stack: Vite, React and TypeScript (strict), plain CSS, Vitest. No UI framework a
 ```
 src/
   lib/nyc/        NYC decode, period comparison, review adapter (+ tests)
+  lib/uk/         UK decode, narrative check, review adapter (+ tests)
   lib/            task diff, critical path, parsing, review model, filters (+ tests)
   components/     SourceBar, ImpactSummary, ChangeList, Gantt, DetailsPanel, FileLoader
 mcp/src/          MCP server and its tools (+ tests)
-scripts/          fetch-nyc.mjs, generate-demo.mjs
-public/data/      NYC snapshot
+scripts/          fetch-nyc.mjs, fetch-uk.mjs, generate-demo.mjs
+public/data/      NYC and UK snapshots
 ```

@@ -17,7 +17,7 @@ Build the default view on NYC's Capital Projects Dashboard: forecast and actual 
 | Option | Update cadence | Granularity | Reasons for change | Verdict |
 | --- | --- | --- | --- | --- |
 | NYC Capital Projects Dashboard | 3 per year, 10 reports | Project + phase dates | Coded field, from Jan 2024 | Chosen |
-| UK Government Major Projects Portfolio | Annual | Project only | Free-text narrative | Too few, too infrequent |
+| UK Government Major Projects Portfolio | Annual | Project only | Free-text narrative | Too few for the main source; added later as a second one ([ADR-0006](0006-uk-major-projects-as-second-source.md)) |
 | MTA capital project milestones | Quarterly (stated) | Phase + activity | Delay flag | One release, 416 rows |
 | City capital-improvement datasets (e.g. San Diego) | Varies | Budget-centric | None | No schedule history |
 | Public P6 templates (DOT sites) | n/a | Task | n/a | Templates, not real projects |

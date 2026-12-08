@@ -83,14 +83,21 @@ function day(v) {
   const s = (v ?? '').trim()
   let m = /^(\d{4})-(\d{2})-(\d{2})/.exec(s)
   if (m) return valid(`${m[1]}-${m[2]}-${m[3]}`)
-  m = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(s)
-  if (m) return valid(`${m[3]}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}`)
+  m = /^(\d{1,2})\/(\d{1,2})\/(\d{4}|\d{2})$/.exec(s)
+  if (m) return valid(`${m[3].length === 2 ? `20${m[3]}` : m[3]}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}`)
   return null
 }
 const valid = (iso) => (Number.isNaN(Date.parse(iso)) ? null : iso)
-// Some returns give a range ("Low: …, Mid: …, High: …"); the mid point is the forecast.
-const endDay = (v) => day(/Mid:\s*([\d/-]+)/i.exec(v ?? '')?.[1] ?? v)
 const rangeDay = (v, label) => day(new RegExp(`${label}:\\s*([\\d/-]+)`, 'i').exec(v ?? '')?.[1] ?? '')
+
+/** Some returns give a range ("Low: …, Mid: …, High: …"), sometimes with the ends swapped. */
+function range(v) {
+  const ends = [rangeDay(v, 'Low'), rangeDay(v, 'High')].filter(Boolean).sort()
+  return ends.length ? [ends[0], ends[ends.length - 1]] : [null, null]
+}
+
+/** The forecast end: the single date, else the range's mid point, else its later end. */
+const endDay = (v) => day(v) ?? rangeDay(v, 'Mid') ?? range(v)[1]
 
 /** Why a return has no end date: an FOI exemption, or a project too early to have one. */
 function endNote(v) {
@@ -133,7 +140,9 @@ const sources = []
 for (const { period, pages } of RETURNS) {
   const rows = new Map()
   for (const page of pages) {
-    const links = await csvLinks(page)
+    const links = await csvLinks(page).catch((e) => {
+      throw new Error(`Could not read ${page}: ${e.message}`)
+    })
     if (links.length === 0) throw new Error(`No CSV attached to ${page}`)
     for (const url of links) {
       sources.push(url)
@@ -151,8 +160,8 @@ for (const { period, pages } of RETURNS) {
           start: day(r[col.start]),
           end: endDay(r[col.end]),
           endNote: endNote(r[col.end]),
-          endLow: rangeDay(r[col.end], 'Low'),
-          endHigh: rangeDay(r[col.end], 'High'),
+          endLow: range(r[col.end])[0],
+          endHigh: range(r[col.end])[1],
           narrative: text(r[col.narrative]),
           wlc: num(r[col.wlc]),
           dca: rating(r[col.dca], r[col.sroDca]),

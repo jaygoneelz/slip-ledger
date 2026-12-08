@@ -7,9 +7,10 @@ import { deptName, ratingLabel, ratingName, ukPeriodLabel, ukProjectLabel, type 
 
 export const UK_KIND_LABELS: Record<string, string> = {
   later: 'End date later',
-  saysUnchanged: 'Narrative says unchanged',
+  quotesOldDate: "Narrative gives last year's date",
+  saysUnchanged: 'Narrative says unchanged, no date given',
   earlier: 'End date earlier',
-  dateWithheld: 'End date withheld',
+  dateWithheld: 'End date no longer given',
   dateSet: 'End date first published',
   ratingChanged: 'Delivery confidence changed',
   added: 'Joined the portfolio',
@@ -33,22 +34,27 @@ function chipsFor(c: UkChange): Chip[] {
   if (c.kinds.includes('added')) chips.push({ text: 'Joined', tone: 'added' })
   if (c.kinds.includes('removed')) chips.push({ text: 'Left portfolio', tone: 'removed' })
   if (c.delta) chips.push({ text: `End ${formatDelta(c.delta)}`, tone: c.delta > 0 ? 'neutral' : 'positive' })
-  if (c.kinds.includes('saysUnchanged')) chips.push({ text: 'Says unchanged', tone: 'warning' })
-  if (c.kinds.includes('dateWithheld')) chips.push({ text: 'Date withheld', tone: 'warning' })
+  if (c.kinds.includes('quotesOldDate')) chips.push({ text: "Gives last year's date", tone: 'warning' })
+  if (c.kinds.includes('saysUnchanged')) chips.push({ text: 'Says unchanged', tone: 'neutral' })
+  if (c.kinds.includes('dateWithheld')) chips.push({ text: c.after?.endNote?.startsWith('Withheld') ? 'Date withheld' : 'No end date', tone: 'warning' })
   if (c.kinds.includes('dateSet')) chips.push({ text: 'Date published', tone: 'neutral' })
   if (c.kinds.includes('ratingChanged')) chips.push({ text: `${ratingName(c.before!.rating!.value)} → ${ratingName(c.after!.rating!.value)}`, tone: 'neutral' })
   return chips
 }
 
 function noteFor(c: UkChange, cmp: UkComparison): Callout | null {
-  const narrative = c.after?.narrative ?? c.before?.narrative
   if (c.mismatches.length > 0) {
-    const lines = c.mismatches.map(
-      (m) =>
-        `The ${ukPeriodLabel(m.period)} says the end date did not change, but publishes ${formatDate(m.after)}: ${days(m.delta)} later than the ${formatDate(m.before)} in the ${ukPeriodLabel(m.previous)}.`,
-    )
-    return { title: 'Narrative and date disagree', text: [...lines, narrative ? `Narrative: “${narrative}”` : ''].filter(Boolean).join('\n\n'), tone: 'warning' }
+    const text = c.mismatches
+      .map((m) => {
+        const claim = m.quotesOldDate
+          ? `says the end date did not change and gives ${formatDate(m.quoted!)}, last year's date`
+          : 'says the end date did not change'
+        return `The ${ukPeriodLabel(m.period)} ${claim}, but publishes ${formatDate(m.after)}: ${days(m.delta)} later than the ${formatDate(m.before)} in the ${ukPeriodLabel(m.previous)}.\n\nNarrative: “${m.sentence}”`
+      })
+      .join('\n\n')
+    return { title: 'Narrative and date disagree', text, tone: c.group === 'mismatch' ? 'warning' : 'normal' }
   }
+  const narrative = c.after?.narrative ?? c.before?.narrative
   if (!narrative) return null
   return { title: `Schedule narrative (${ukPeriodLabel(c.after ? cmp.to : cmp.from)})`, text: narrative, tone: 'normal' }
 }
@@ -134,18 +140,25 @@ export function buildUkSummary(cmp: UkComparison, s: UkStats, nameOf: (key: stri
   else {
     lines.push(
       `${formatNumber(s.slips.length)} projects now have a later end date (median ${days(s.medianSlip ?? 0)}). ` +
-        `For ${formatNumber(s.mismatches.length)} of them (${percent(s.mismatches.length, s.slips.length)}), the department's schedule narrative says the end date did not change.`,
+        `For ${formatNumber(s.mismatches.length)} of them (${percent(s.mismatches.length, s.slips.length)}), the department's schedule narrative says the end date did not change and still gives last year's date.`,
     )
   }
   if (s.mismatches.length > 0) {
     lines.push(`Largest of those: ${s.mismatches.slice(0, 3).map((c) => `${nameOf(c.key)} (+${days(c.delta ?? 0)})`).join('; ')}.`)
+  }
+  if (s.unquoted.length > 0) {
+    lines.push(
+      s.unquoted.length === 1
+        ? 'One more says the end date did not change without giving a date; it is marked but not counted above.'
+        : `Another ${formatNumber(s.unquoted.length)} say the end date did not change without giving a date; they are marked but not counted above.`,
+    )
   }
   if (s.deptMismatch.length > 0) {
     lines.push(`By department: ${s.deptMismatch.slice(0, 3).map(([d, m, t]) => `${d} (${m} of ${t} later end dates)`).join(', ')}.`)
   }
   const other = [
     s.earlier.length ? `${formatNumber(s.earlier.length)} moved earlier` : null,
-    s.withheld ? `${formatNumber(s.withheld)} stopped publishing an end date` : null,
+    s.noLongerDated ? `${formatNumber(s.noLongerDated)} no longer give an end date` : null,
     s.added ? `${formatNumber(s.added)} joined the portfolio` : null,
     s.removed ? `${formatNumber(s.removed)} left it` : null,
   ].filter((x): x is string => !!x)
@@ -171,7 +184,7 @@ export function ukReviewModel(ds: UkDataset, from: string, to: string): ReviewMo
       { label: 'Projects in the return', value: formatNumber(cmp.projectsAfter) },
       { label: 'End date later', value: formatNumber(stats.slips.length), tone: stats.slips.length ? 'late' : undefined },
       {
-        label: 'Later, narrative says unchanged',
+        label: "Narrative gives last year's date",
         value: `${formatNumber(stats.mismatches.length)} (${percent(stats.mismatches.length, stats.slips.length)})`,
         tone: stats.mismatches.length ? 'late' : undefined,
       },
@@ -180,7 +193,7 @@ export function ukReviewModel(ds: UkDataset, from: string, to: string): ReviewMo
     summary: buildUkSummary(cmp, stats, nameOf),
     highlights: [{ label: 'Largest mismatches', ids: stats.mismatches.slice(0, 3).map((c) => c.key), named: true }].filter((h) => h.ids.length > 0),
     groups: [
-      { id: 'mismatch', label: 'Later, narrative says unchanged', tone: 'warning' },
+      { id: 'mismatch', label: "Later, narrative gives last year's date", tone: 'warning' },
       { id: 'slip', label: 'Later', tone: 'critical' },
       { id: 'earlier', label: 'Earlier', tone: 'positive' },
       { id: 'other', label: 'Other changes', tone: 'neutral' },
