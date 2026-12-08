@@ -72,15 +72,17 @@ for (const r of budget) {
     p.description = r.agency_project_description ?? p.description
   }
   const prev = phaseDates.get(pk)
-  const budgetSum = (prev?.budget ?? 0) + (num(r.total_budget) ?? 0)
+  const dates = [
+    day(r.actual_design_start), day(r.actual_design_end),
+    day(r.actual_construction), day(r.actual_construction_1),
+    day(r.actual_construction_start), day(r.actual_construction_end),
+    day(r.current_phase_start), day(r.forecast_current_phase_end),
+  ]
+  // Budget lines of one project can carry different dates: keep the earliest start and latest end of each range.
+  const pick = (a, b, i) => (!a ? b : !b ? a : i % 2 === 0 ? (a < b ? a : b) : a > b ? a : b)
   phaseDates.set(pk, {
-    budget: budgetSum,
-    dates: prev?.dates ?? [
-      day(r.actual_design_start), day(r.actual_design_end),
-      day(r.actual_construction), day(r.actual_construction_1),
-      day(r.actual_construction_start), day(r.actual_construction_end),
-      day(r.current_phase_start), day(r.forecast_current_phase_end),
-    ],
+    budget: (prev?.budget ?? 0) + (num(r.total_budget) ?? 0),
+    dates: prev ? prev.dates.map((d, i) => pick(d, dates[i], i)) : dates,
   })
 }
 

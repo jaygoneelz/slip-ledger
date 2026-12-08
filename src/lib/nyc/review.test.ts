@@ -75,6 +75,13 @@ describe('review models', () => {
     expect(both.history?.some((h) => h.inWindow === 'to')).toBe(true)
   })
 
+  it('marks history rows from before reasons were collected', () => {
+    const m = nycReviewModel(ds, '202601', '202605')
+    const rows = m.items.flatMap((i) => i.history ?? [])
+    expect(rows.filter((h) => h.period < '202401').every((h) => !h.reasonsCollected)).toBe(true)
+    expect(rows.filter((h) => h.period >= '202401').every((h) => h.reasonsCollected)).toBe(true)
+  })
+
   it('builds the task model with every schedule row and the driver highlighted', () => {
     const diff = diffSchedules(baselineJson as Schedule, updateJson as Schedule)
     const m = taskReviewModel(diff)

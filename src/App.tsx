@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { ChangeList } from './components/ChangeList'
 import { DetailsPanel } from './components/DetailsPanel'
+import { ErrorBoundary } from './components/ErrorBoundary'
 import { FileLoader } from './components/FileLoader'
 import { Gantt } from './components/Gantt'
 import { ImpactSummary } from './components/ImpactSummary'
@@ -60,13 +61,18 @@ export function App() {
     }
   }, [nyc, periods])
 
-  const model: ReviewModel | null = useMemo(() => {
-    if (source === 'nyc') {
-      return nyc.status === 'ready' && periods ? nycReviewModel(nyc.data, periods.from, periods.to) : null
+  const built = useMemo((): { model: ReviewModel | null; error: Error | null } => {
+    try {
+      if (source === 'nyc') {
+        return { model: nyc.status === 'ready' && periods ? nycReviewModel(nyc.data, periods.from, periods.to) : null, error: null }
+      }
+      const pair = source === 'files' && files ? files : SAMPLE
+      return { model: taskReviewModel(diffSchedules(pair.baseline, pair.update)), error: null }
+    } catch (e) {
+      return { model: null, error: e as Error }
     }
-    const pair = source === 'files' && files ? files : SAMPLE
-    return taskReviewModel(diffSchedules(pair.baseline, pair.update))
   }, [source, nyc, periods, files])
+  const model = built.model
 
   useEffect(() => {
     setFilters(NO_FILTERS)
@@ -129,15 +135,26 @@ export function App() {
           </div>
         )}
 
+        {built.error && (
+          <div className="panel status-panel" role="alert">
+            <p>Couldn't compare these schedules ({built.error.message}).</p>
+            <div className="status-panel__actions">
+              <button type="button" className="button" onClick={() => setSource('sample')}>
+                Switch to the sample programme
+              </button>
+            </div>
+          </div>
+        )}
+
         {model && (
-          <>
+          <ErrorBoundary onReset={() => setSource('sample')}>
             <ImpactSummary model={model} onSelect={select} />
             <div className="workspace">
               <ChangeList model={model} items={listed} filters={filters} onFilters={setFilters} selectedId={selectedId} onSelect={select} />
               <Gantt model={model} items={charted} selectedId={selectedId} selectionTick={selectionTick} onSelect={select} />
               <DetailsPanel model={model} selectedId={selectedId} onSelect={select} />
             </div>
-          </>
+          </ErrorBoundary>
         )}
       </main>
 

@@ -138,7 +138,7 @@ For Claude Desktop, add this to `claude_desktop_config.json`:
 I used Claude as a coding agent. I gave it a written spec (features, stack limits, "ask before adding dependencies or pushing", code-style rules) and asked for evidence at each step:
 
 - **Checked data claims.** Before choosing NYC, the agent compared it with the UK major-projects data, MTA milestone schedules and city capital-improvement datasets, then queried the live API to confirm the volumes. Profiling the real data exposed the 2024 reason-field cut-off. That corrected an earlier headline figure and became design decision 1.
-- **Tests as the contract.** 58 Vitest tests cover parsing, diff, critical path, the NYC comparison and its summary, and every MCP tool, including the published-variance check above. A smoke script also drives the MCP server through the SDK's own client.
+- **Tests as the contract.** 83 Vitest tests cover parsing, diff, critical path, the NYC comparison and its summary, and every MCP tool, including the published-variance check above. A smoke script also drives the MCP server through the SDK's own client.
 - **Browser checks.** Scripted Playwright runs at 1440px and 375px covered keyboard navigation in both lists, filters, period switching, all three data sources, file upload with good and bad CSVs, Copy, and console errors.
 - **Accessibility and colour checked by tools.** An axe-core scan reports no WCAG 2.1 AA violations, and I ran every text and UI colour pair through the WCAG contrast formula. Those checks led to a darker input border, row labels that keep their visible text, and a validated phase palette.
 
@@ -148,13 +148,14 @@ I used Claude as a coding agent. I gave it a written spec (features, stack limit
 
 - Task-level critical path uses calendar days and finish-to-start links only ([ADR-0004](docs/adr/0004-date-based-critical-path.md)).
 - The Gantt renders every row; it is fine at NYC's ~1,100 changes per comparison but would need windowing for tens of thousands.
+- GitHub pauses scheduled workflows after 60 days without commits, so the weekly data refresh may need re-enabling from the Actions tab.
 - Browser checks (keyboard, layouts, uploads) were scripted with Playwright outside the repo; there are no component tests in CI yet.
 
 ## Data
 
 **NYC (real):** NYC Open Data, Mayor's Office of Operations:
 - [Capital Projects Dashboard – Citywide Schedule History and Variance](https://data.cityofnewyork.us/d/95tx-snak) (forecast and actual completion per project per report, with variance and reason)
-- [Capital Projects Dashboard – Citywide Budget and Schedule](https://data.cityofnewyork.us/d/fb86-vt7u) (phase dates and budgets, summed across a project's budget lines)
+- [Capital Projects Dashboard – Citywide Budget and Schedule](https://data.cityofnewyork.us/d/fb86-vt7u) (phase dates and budgets; a project's budget lines are summed, and its phase dates merged to the earliest start and latest end)
 
 Project names and descriptions appear as the agencies publish them, capitals included.
 

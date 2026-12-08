@@ -48,6 +48,21 @@ describe('parseScheduleFile', () => {
     expect(() => parseScheduleFile(csv, 'bad.csv')).toThrow(message)
   })
 
+  it('keeps a quote inside an unquoted field as text', () => {
+    const csv = [header, 'A,6" pipe run,2027-01-01,2027-01-02,2,,X,0,'].join('\n')
+    expect(parseScheduleFile(csv, 'q.csv').tasks[0]!.name).toBe('6" pipe run')
+  })
+
+  it('rejects a blank number instead of reading it as zero', () => {
+    const csv = [header, 'A,Dig,2027-01-01,2027-01-02,,,X,0,'].join('\n')
+    expect(() => parseScheduleFile(csv, 'b.csv')).toThrow(/"duration" must be a number/)
+  })
+
+  it('accepts numeric ids in JSON', () => {
+    const tasks = [{ id: 10, name: 'Dig', start: '2027-01-01', finish: '2027-01-02', duration: 2, predecessors: [], owner: 'X', percentComplete: 0 }]
+    expect(parseScheduleFile(JSON.stringify(tasks), 'n.json').tasks[0]!.id).toBe('10')
+  })
+
   it('rejects JSON without tasks', () => {
     expect(() => parseScheduleFile('{"name":"x"}', 'x.json')).toThrow(/needs a "tasks" array/)
     expect(() => parseScheduleFile('{oops', 'x.json')).toThrow(/not valid JSON/)

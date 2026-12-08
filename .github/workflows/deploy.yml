@@ -4,6 +4,7 @@ on:
   push:
     branches: [main]
   # NYC publishes new reports in January, May and September; a weekly rebuild picks them up.
+  # GitHub pauses schedules after 60 days without commits; re-enable from the Actions tab if so.
   schedule:
     - cron: '17 6 * * 1'
   workflow_dispatch:
@@ -15,7 +16,7 @@ permissions:
 
 concurrency:
   group: pages
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   build:

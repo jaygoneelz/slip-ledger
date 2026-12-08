@@ -96,6 +96,8 @@ export interface HistoryRow {
   phase: string | null
   change: number | null
   reason: string | null
+  /** False for reports published before NYC collected reasons. */
+  reasonsCollected: boolean
   inWindow: 'from' | 'to' | 'between' | null
 }
 

@@ -14,6 +14,7 @@ export const NYC_KIND_LABELS: Record<string, string> = {
   added: 'Added to dashboard',
   removed: 'Dropped from dashboard',
   dateWithdrawn: 'Completion date withdrawn',
+  dateSet: 'Completion date first set',
 }
 
 const SHORT_PHASE: Record<string, string> = {
@@ -51,6 +52,7 @@ function chipsFor(c: NycChange): Chip[] {
   if (c.kinds.includes('phaseChanged')) chips.push({ text: `${shortPhase(c.before!.phase)} → ${shortPhase(c.after!.phase)}`, tone: 'neutral' })
   if (c.kinds.includes('completed')) chips.push({ text: 'Completed', tone: 'positive' })
   if (c.kinds.includes('dateWithdrawn')) chips.push({ text: 'Date withdrawn', tone: 'warning' })
+  if (c.kinds.includes('dateSet')) chips.push({ text: 'Date first set', tone: 'neutral' })
   return chips
 }
 
@@ -97,6 +99,7 @@ function noteFor(c: NycChange, cmp: NycComparison): Callout | null {
 }
 
 function historyFor(ds: NycDataset, key: string, cmp: NycComparison): HistoryRow[] {
+  const from = cmp.reasonsFrom
   return projectHistory(ds, key)
     .filter((h) => h.snapshot)
     .map(({ period, snapshot: s }) => ({
@@ -107,6 +110,7 @@ function historyFor(ds: NycDataset, key: string, cmp: NycComparison): HistoryRow
       phase: s!.phase,
       change: s!.variance,
       reason: s!.reason ? shortReason(s!.reason) : null,
+      reasonsCollected: from !== null && period >= from,
       inWindow: period === cmp.from ? 'from' : period === cmp.to ? 'to' : period > cmp.from && period < cmp.to ? 'between' : null,
     }))
 }

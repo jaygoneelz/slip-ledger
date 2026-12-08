@@ -1,7 +1,16 @@
 import { daysBetween } from '../dates'
 import type { NycDataset, NycProject, NycSnapshot } from './data'
 
-export type NycChangeKind = 'added' | 'removed' | 'slipped' | 'earlier' | 'phaseChanged' | 'completed' | 'noReason' | 'dateWithdrawn'
+export type NycChangeKind =
+  | 'added'
+  | 'removed'
+  | 'slipped'
+  | 'earlier'
+  | 'phaseChanged'
+  | 'completed'
+  | 'noReason'
+  | 'dateWithdrawn'
+  | 'dateSet'
 export type NycGroup = 'silentSlip' | 'explainedSlip' | 'unrecordedSlip' | 'earlier' | 'other'
 
 export interface ReasonEntry {
@@ -47,8 +56,9 @@ function reasonsBetween(ds: NycDataset, key: string, from: string, to: string): 
   const out: ReasonEntry[] = []
   for (const period of ds.periods) {
     if (period <= from || period > to) continue
-    const reason = ds.byPeriod.get(period)?.get(key)?.reason
-    if (reason) out.push({ period, reason })
+    const s = ds.byPeriod.get(period)?.get(key)
+    // Only count a reason given for a later forecast in that report.
+    if (s?.reason && (s.variance ?? 0) > 0) out.push({ period, reason: s.reason })
   }
   return out
 }
@@ -85,6 +95,8 @@ export function compareNycPeriods(ds: NycDataset, from: string, to: string): Nyc
         if (delta < 0) kinds.push('earlier')
       } else if (b.completion && !a.completion) {
         kinds.push('dateWithdrawn')
+      } else if (!b.completion && a.completion) {
+        kinds.push('dateSet')
       }
       if (b.phase && a.phase && b.phase !== a.phase) kinds.push('phaseChanged')
       if (!b.actual && a.actual) kinds.push('completed')

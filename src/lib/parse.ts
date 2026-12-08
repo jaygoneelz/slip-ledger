@@ -23,7 +23,8 @@ export function parseCsv(text: string): string[][] {
       } else {
         field += ch
       }
-    } else if (ch === '"') {
+    } else if (ch === '"' && field === '') {
+      // Quotes only open a quoted field at its start, so `6" pipe` stays literal.
       quoted = true
     } else if (ch === ',') {
       row.push(field)
@@ -68,12 +69,15 @@ function toTask(raw: unknown, index: number): Task {
   if (typeof raw !== 'object' || raw === null) throw new ScheduleParseError(`${where} is not an object`)
   const r = raw as Record<string, unknown>
   const str = (key: string) => {
-    const v = r[key]
+    const raw = r[key]
+    const v = typeof raw === 'number' ? String(raw) : raw
     if (typeof v !== 'string' || v.trim() === '') throw new ScheduleParseError(`${where}: "${key}" is required`)
     return v.trim()
   }
   const num = (key: string) => {
-    const v = typeof r[key] === 'string' ? Number((r[key] as string).trim()) : r[key]
+    const raw = r[key]
+    if (typeof raw === 'string' && raw.trim() === '') throw new ScheduleParseError(`${where}: "${key}" must be a number`)
+    const v = typeof raw === 'string' ? Number(raw.trim()) : raw
     if (typeof v !== 'number' || !Number.isFinite(v)) throw new ScheduleParseError(`${where}: "${key}" must be a number`)
     return v
   }

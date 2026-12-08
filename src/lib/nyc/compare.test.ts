@@ -4,8 +4,8 @@ import { compareNycPeriods, firstReasonPeriod, median, nycStats, projectHistory 
 import { decodeNyc, periodLabel, shortReason, type RawNycFile } from './data'
 
 type Row = RawNycFile['snapshots'][string][number]
-const snap = (i: number, phase: string, completion: string | null, opts: { actual?: boolean; reason?: string } = {}): Row => [
-  i, phase, completion, opts.actual ? 1 : 0, null, opts.reason ?? null, null, null, null, null, null, null, null, null, null, null,
+const snap = (i: number, phase: string, completion: string | null, opts: { actual?: boolean; reason?: string; variance?: number } = {}): Row => [
+  i, phase, completion, opts.actual ? 1 : 0, opts.variance ?? null, opts.reason ?? null, null, null, null, null, null, null, null, null, null, null,
 ]
 
 const fixture: RawNycFile = {
@@ -18,6 +18,7 @@ const fixture: RawNycFile = {
     ['DPR', '4', 'Pool', 'Brooklyn', null, null],
     ['DEP', '5', 'Sewer', 'Staten Island', null, null],
     ['DEP', '6', 'Plant', 'Bronx', null, null],
+    ['DOT', '7', 'Bridge', 'Queens', null, null],
   ],
   snapshots: {
     '202309': [snap(0, 'Design', '2027-01-01'), snap(1, 'Design', '2027-01-01'), snap(2, 'Construction', '2026-06-01'), snap(3, 'Construction', '2026-01-01')],
@@ -27,13 +28,15 @@ const fixture: RawNycFile = {
       snap(2, 'Construction', '2026-05-01'),
       snap(3, 'Construction', '2026-01-01'),
       snap(5, 'Pre-Design', '2030-01-01'),
+      snap(6, 'Pre-Design', null),
     ],
     '202405': [
       snap(0, 'Design', '2027-06-01'),
-      snap(1, 'Design', '2027-04-01', { reason: 'PROJECT DELAYED PENDING APPROVAL OF NECESSARY PERMITS' }),
+      snap(1, 'Design', '2027-04-01', { reason: 'PROJECT DELAYED PENDING APPROVAL OF NECESSARY PERMITS', variance: 90 }),
       snap(2, 'Close-out', '2026-07-01', { actual: true }),
       snap(4, 'Design', '2029-01-01'),
-      snap(5, 'Design', '2030-01-01'),
+      snap(5, 'Design', '2030-01-01', { reason: 'PROJECT DELAYED DUE TO BUDGETARY CONSTRAINTS', variance: 0 }),
+      snap(6, 'Pre-Design', '2031-01-01'),
     ],
   },
 }
@@ -53,6 +56,14 @@ describe('compareNycPeriods', () => {
   it('treats a late actual finish as completed, not a forecast slip', () => {
     expect(by('DPR-3').kinds).toEqual(['slipped', 'phaseChanged', 'completed'])
     expect(by('DPR-3').group).toBe('other')
+  })
+
+  it('ignores a reason recorded for a report where the forecast did not move later', () => {
+    expect(by('DEP-6').reasons).toEqual([])
+  })
+
+  it('notices a project getting its first completion date', () => {
+    expect(by('DOT-7').kinds).toEqual(['dateSet'])
   })
 
   it('detects added, removed and phase changes', () => {
@@ -75,7 +86,7 @@ describe('compareNycPeriods', () => {
   })
 
   it('orders unexplained slips first, largest first', () => {
-    expect(cmp.changes.map((c) => c.group)).toEqual(['silentSlip', 'explainedSlip', 'other', 'other', 'other', 'other'])
+    expect(cmp.changes.map((c) => c.group)).toEqual(['silentSlip', 'explainedSlip', 'other', 'other', 'other', 'other', 'other'])
   })
 
   it('rejects reversed or unknown periods', () => {

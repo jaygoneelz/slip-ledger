@@ -78,9 +78,10 @@ export function Gantt({ model, items, selectedId, selectionTick, onSelect }: Pro
 
     const header = viewport.querySelector<HTMLElement>('.gantt__scale')?.offsetHeight ?? 0
     const labelWidth = rowEl.querySelector<HTMLElement>('.gantt-row__label')?.offsetWidth ?? 0
-    const top = rowEl.offsetTop
+    // Rows are positioned below the sticky scale, so add its height to get the true offset.
+    const top = rowEl.offsetTop + header
     let nextTop = viewport.scrollTop
-    if (top - header < viewport.scrollTop || top + rowEl.offsetHeight > viewport.scrollTop + viewport.clientHeight) {
+    if (top < viewport.scrollTop + header || top + rowEl.offsetHeight > viewport.scrollTop + viewport.clientHeight) {
       nextTop = Math.max(0, top - header - (viewport.clientHeight - header) / 3)
     }
 
@@ -110,8 +111,15 @@ export function Gantt({ model, items, selectedId, selectionTick, onSelect }: Pro
   }, [model])
 
   const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
-    const next = nextListId(ids, tabStop, e.key)
-    if (next === null) return
+    const current = selectedId !== null && ids.includes(selectedId) ? selectedId : null
+    const next = nextListId(ids, current, e.key)
+    if (next === null) {
+      if ((e.key === 'Enter' || e.key === ' ') && tabStop) {
+        e.preventDefault()
+        onSelect(tabStop)
+      }
+      return
+    }
     e.preventDefault()
     onSelect(next)
     rowRefs.current.get(next)?.focus({ preventScroll: true })
@@ -203,13 +211,20 @@ export function Gantt({ model, items, selectedId, selectionTick, onSelect }: Pro
                             }`}
                           >
                             {item.after.start &&
-                              item.after.segments?.map((s) => (
-                                <span
-                                  key={s.kind}
-                                  className={`gantt-seg gantt-seg--${s.kind}`}
-                                  style={{ left: x(s.start) - x(item.after!.start!), width: Math.max(endX(s.finish) - x(s.start), 2) }}
-                                />
-                              ))}
+                              item.after.segments?.map((s) => {
+                                const barLeft = x(item.after!.start!)
+                                const barRight = endX(item.after!.finish)
+                                const left = Math.max(x(s.start), barLeft)
+                                const right = Math.min(endX(s.finish), barRight)
+                                if (right <= left) return null
+                                return (
+                                  <span
+                                    key={s.kind}
+                                    className={`gantt-seg gantt-seg--${s.kind}`}
+                                    style={{ left: left - barLeft, width: Math.max(right - left, 2) }}
+                                  />
+                                )
+                              })}
                           </span>
                         )}
                         {end && noteText && (

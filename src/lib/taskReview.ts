@@ -6,15 +6,13 @@ import { buildRows } from './rows'
 import { buildImpactSummary } from './summary'
 import type { ScheduleDiff, Task } from './types'
 
-const dash = null
-
 function deltaChange(value: number | null | undefined): DetailRow['change'] {
   if (!value) return undefined
   return { text: formatDelta(value), tone: value > 0 ? 'late' : 'early' }
 }
 
 function floatText(f: number | undefined): string | null {
-  if (f === undefined) return dash
+  if (f === undefined) return null
   return f <= 0 ? `Critical (${f}d)` : `${f}d`
 }
 
@@ -40,13 +38,13 @@ export function taskReviewModel(diff: ScheduleDiff): ReviewModel {
         : undefined
 
     const detailRows: DetailRow[] = [
-      { label: 'Start', before: before ? formatDate(before.start) : dash, after: after ? formatDate(after.start) : dash, change: deltaChange(c?.startDelta) },
-      { label: 'Finish', before: before ? formatDate(before.finish) : dash, after: after ? formatDate(after.finish) : dash, change: deltaChange(c?.finishDelta) },
-      { label: 'Duration', before: before ? `${before.duration}d` : dash, after: after ? `${after.duration}d` : dash, change: deltaChange(c?.durationDelta) },
+      { label: 'Start', before: before ? formatDate(before.start) : null, after: after ? formatDate(after.start) : null, change: deltaChange(c?.startDelta) },
+      { label: 'Finish', before: before ? formatDate(before.finish) : null, after: after ? formatDate(after.finish) : null, change: deltaChange(c?.finishDelta) },
+      { label: 'Duration', before: before ? `${before.duration}d` : null, after: after ? `${after.duration}d` : null, change: deltaChange(c?.durationDelta) },
       {
         label: 'Predecessors',
-        before: before ? before.predecessors.join(', ') || 'None' : dash,
-        after: after ? after.predecessors.join(', ') || 'None' : dash,
+        before: before ? before.predecessors.join(', ') || 'None' : null,
+        after: after ? after.predecessors.join(', ') || 'None' : null,
         change: predChange,
       },
       {
@@ -58,7 +56,7 @@ export function taskReviewModel(diff: ScheduleDiff): ReviewModel {
             ? { text: formatDelta(floatAfter - floatBefore), tone: 'neutral' }
             : undefined,
       },
-      { label: '% complete', before: before ? `${before.percentComplete}%` : dash, after: after ? `${after.percentComplete}%` : dash },
+      { label: '% complete', before: before ? `${before.percentComplete}%` : null, after: after ? `${after.percentComplete}%` : null },
     ]
 
     let note: ReviewItem['note'] = null

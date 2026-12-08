@@ -15,6 +15,7 @@ interface Props {
 
 export function ChangeList({ model, items, filters, onFilters, selectedId, onSelect }: Props) {
   const itemRefs = useRef(new Map<string, HTMLDivElement>())
+  const scrollRef = useRef<HTMLDivElement>(null)
   const all = useMemo(() => listItems(model, NO_FILTERS), [model])
 
   const owners = useMemo(() => [...new Set(all.map((c) => c.owner))].sort(), [all])
@@ -29,8 +30,15 @@ export function ChangeList({ model, items, filters, onFilters, selectedId, onSel
   const tabStop = selectedVisible ? selectedId : (ids[0] ?? null)
   const filtered = isFiltered(filters)
 
+  // Scroll only the list's own box; scrollIntoView would also move the page on stacked layouts.
   useEffect(() => {
-    if (selectedId) itemRefs.current.get(selectedId)?.scrollIntoView({ block: 'nearest' })
+    const box = scrollRef.current
+    const el = selectedId ? itemRefs.current.get(selectedId) : undefined
+    if (!box || !el) return
+    const header = box.querySelector<HTMLElement>('.change-group__title')?.offsetHeight ?? 0
+    const top = el.offsetTop
+    if (top - header < box.scrollTop) box.scrollTop = top - header
+    else if (top + el.offsetHeight > box.scrollTop + box.clientHeight) box.scrollTop = top + el.offsetHeight - box.clientHeight
   }, [selectedId])
 
   const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
@@ -95,7 +103,7 @@ export function ChangeList({ model, items, filters, onFilters, selectedId, onSel
         </div>
       </div>
 
-      <div className="changes__scroll">
+      <div className="changes__scroll" ref={scrollRef}>
         {items.length === 0 ? (
           <div className="empty">
             <p>No changes match these filters. Try another change type or {model.ownerLabel.toLowerCase()}, or clear them.</p>

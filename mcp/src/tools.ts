@@ -1,4 +1,5 @@
 import { computeCriticalPath } from '../../src/lib/criticalPath'
+import { daysBetween } from '../../src/lib/dates'
 import { diffSchedules } from '../../src/lib/diff'
 import { compareNycPeriods, firstReasonPeriod, nycStats, projectHistory, type NycChange, type NycComparison } from '../../src/lib/nyc/compare'
 import { agencyName, periodLabel, projectLabel, shortReason, type NycDataset } from '../../src/lib/nyc/data'
@@ -27,7 +28,7 @@ function resolvePeriod(ds: NycDataset, value: string | undefined, fallback: stri
   throw new ToolInputError(`Unknown report "${value}". Available: ${ds.periods.map((p) => `${p} (${periodLabel(p)})`).join(', ')}`)
 }
 
-function window(ds: NycDataset, from?: string, to?: string): NycComparison {
+function comparison(ds: NycDataset, from?: string, to?: string): NycComparison {
   const latest = ds.periods[ds.periods.length - 1]!
   const t = resolvePeriod(ds, to, latest)
   const prev = ds.periods[ds.periods.indexOf(t) - 1]
@@ -69,7 +70,7 @@ export function listReports(ds: NycDataset) {
 }
 
 export function compareReports(ds: NycDataset, args: { from?: string; to?: string; agency?: string }) {
-  const cmp = window(ds, args.from, args.to)
+  const cmp = comparison(ds, args.from, args.to)
   const inAgency = (key: string) => ds.projects.get(key)?.agency.toLowerCase() === args.agency!.toLowerCase()
   const scoped: NycComparison = args.agency
     ? {
@@ -113,7 +114,7 @@ export function findSlips(
   ds: NycDataset,
   args: { from?: string; to?: string; agency?: string; borough?: string; reasonGiven?: 'yes' | 'no' | 'any'; minDays?: number; limit?: number },
 ) {
-  const cmp = window(ds, args.from, args.to)
+  const cmp = comparison(ds, args.from, args.to)
   if (args.reasonGiven === 'no' && !cmp.reasonsKnown) {
     throw new ToolInputError(`Reasons were not recorded for the whole window ${periodLabel(cmp.from)}–${periodLabel(cmp.to)}, so "no reason" can't be judged. Pick reports from ${cmp.reasonsFrom ? periodLabel(cmp.reasonsFrom) : 'later'} onwards.`)
   }
@@ -177,10 +178,11 @@ function findProject(ds: NycDataset, ref: string) {
 
 export function projectHistoryTool(ds: NycDataset, args: { project: string }) {
   const p = findProject(ds, args.project)
+  const reasonsFrom = firstReasonPeriod(ds)
   const rows = projectHistory(ds, p.key).filter((h) => h.snapshot)
   const first = rows.find((h) => h.snapshot!.completion)
   const last = [...rows].reverse().find((h) => h.snapshot!.completion)
-  const totalDrift = first && last ? Math.round((Date.parse(last.snapshot!.completion!) - Date.parse(first.snapshot!.completion!)) / 86_400_000) : null
+  const totalDrift = first && last ? daysBetween(first.snapshot!.completion!, last.snapshot!.completion!) : null
   return {
     id: p.key,
     project: `${projectLabel(p)} ${p.name}`,
@@ -195,6 +197,7 @@ export function projectHistoryTool(ds: NycDataset, args: { project: string }) {
       completionIsActual: s!.actual,
       daysMovedSincePreviousReport: s!.variance,
       reason: s!.reason ? shortReason(s!.reason) : null,
+      reasonsCollected: reasonsFrom !== null && period >= reasonsFrom,
       budget: s!.budget,
     })),
     source: sourceOf(ds),

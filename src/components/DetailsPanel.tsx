@@ -119,7 +119,7 @@ export function DetailsPanel({ model, selectedId, onSelect }: Props) {
                           {h.actual && <span className="muted"> (actual)</span>}
                         </td>
                         <td>{h.change ? <span className={`delta delta--${h.change > 0 ? 'late' : 'early'}`}>{formatDelta(h.change)}</span> : <Muted />}</td>
-                        <td>{h.reason ?? <Muted text={h.change && h.change > 0 ? 'None' : '—'} />}</td>
+                        <td>{h.reason ?? <Muted text={!h.reasonsCollected ? 'Not collected' : h.change && h.change > 0 ? 'None' : '—'} />}</td>
                       </tr>
                     ))}
                   </tbody>
