@@ -1,0 +1,529 @@
+{
+  "name": "Month-end update",
+  "dataDate": "2027-07-30",
+  "tasks": [
+    {
+      "id": "T01",
+      "name": "Site setup and hoarding",
+      "start": "2027-03-01",
+      "finish": "2027-03-10",
+      "duration": 10,
+      "predecessors": [],
+      "owner": "Main contractor",
+      "percentComplete": 100
+    },
+    {
+      "id": "T02",
+      "name": "Survey and setting out",
+      "start": "2027-03-11",
+      "finish": "2027-03-15",
+      "duration": 5,
+      "predecessors": [
+        "T01"
+      ],
+      "owner": "Main contractor",
+      "percentComplete": 100
+    },
+    {
+      "id": "T03",
+      "name": "Enabling works and demolition",
+      "start": "2027-03-11",
+      "finish": "2027-03-28",
+      "duration": 18,
+      "predecessors": [
+        "T01"
+      ],
+      "owner": "Brennan Groundworks",
+      "percentComplete": 100,
+      "note": "Unrecorded basement walls found during demolition."
+    },
+    {
+      "id": "T41",
+      "name": "Asbestos survey and removal",
+      "start": "2027-03-11",
+      "finish": "2027-03-18",
+      "duration": 8,
+      "predecessors": [
+        "T01"
+      ],
+      "owner": "Brennan Groundworks",
+      "percentComplete": 100,
+      "note": "Asbestos found in existing boiler house."
+    },
+    {
+      "id": "T04",
+      "name": "Piling",
+      "start": "2027-03-29",
+      "finish": "2027-04-17",
+      "duration": 20,
+      "predecessors": [
+        "T02",
+        "T03",
+        "T41"
+      ],
+      "owner": "Deepcore Piling",
+      "percentComplete": 100
+    },
+    {
+      "id": "T05",
+      "name": "Pile caps and ground beams",
+      "start": "2027-04-18",
+      "finish": "2027-05-02",
+      "duration": 15,
+      "predecessors": [
+        "T04"
+      ],
+      "owner": "Brennan Groundworks",
+      "percentComplete": 100
+    },
+    {
+      "id": "T06",
+      "name": "Below-ground drainage",
+      "start": "2027-04-18",
+      "finish": "2027-04-27",
+      "duration": 10,
+      "predecessors": [
+        "T04"
+      ],
+      "owner": "Brennan Groundworks",
+      "percentComplete": 100
+    },
+    {
+      "id": "T07",
+      "name": "Ground floor slab",
+      "start": "2027-05-03",
+      "finish": "2027-05-12",
+      "duration": 10,
+      "predecessors": [
+        "T05",
+        "T06"
+      ],
+      "owner": "Corbel Concrete",
+      "percentComplete": 100
+    },
+    {
+      "id": "T08",
+      "name": "Steel fabrication and delivery",
+      "start": "2027-03-16",
+      "finish": "2027-05-20",
+      "duration": 66,
+      "predecessors": [
+        "T02"
+      ],
+      "owner": "Ironbridge Steel",
+      "percentComplete": 100,
+      "note": "Mill rolling slot lost; fabricator confirmed delivery 14 days late."
+    },
+    {
+      "id": "T09",
+      "name": "Steel frame erection",
+      "start": "2027-05-21",
+      "finish": "2027-06-14",
+      "duration": 25,
+      "predecessors": [
+        "T07",
+        "T08"
+      ],
+      "owner": "Ironbridge Steel",
+      "percentComplete": 100
+    },
+    {
+      "id": "T10",
+      "name": "Metal decking and floor slabs",
+      "start": "2027-06-15",
+      "finish": "2027-07-04",
+      "duration": 20,
+      "predecessors": [
+        "T09"
+      ],
+      "owner": "Corbel Concrete",
+      "percentComplete": 100
+    },
+    {
+      "id": "T11",
+      "name": "Stair and lift cores",
+      "start": "2027-05-19",
+      "finish": "2027-06-12",
+      "duration": 25,
+      "predecessors": [
+        "T07"
+      ],
+      "owner": "Corbel Concrete",
+      "percentComplete": 100,
+      "note": "Formwork crew shared with T10; core pour sequence revised."
+    },
+    {
+      "id": "T12",
+      "name": "Roof steelwork",
+      "start": "2027-07-05",
+      "finish": "2027-07-14",
+      "duration": 10,
+      "predecessors": [
+        "T10"
+      ],
+      "owner": "Ironbridge Steel",
+      "percentComplete": 100
+    },
+    {
+      "id": "T13",
+      "name": "Roof membrane and insulation",
+      "start": "2027-07-15",
+      "finish": "2027-07-26",
+      "duration": 12,
+      "predecessors": [
+        "T12"
+      ],
+      "owner": "Summit Roofing",
+      "percentComplete": 100
+    },
+    {
+      "id": "T14",
+      "name": "Curtain wall design and procurement",
+      "start": "2027-03-16",
+      "finish": "2027-05-20",
+      "duration": 66,
+      "predecessors": [
+        "T02"
+      ],
+      "owner": "Clearview Facades",
+      "percentComplete": 100,
+      "note": "Design sign-off moved; installation start unaffected."
+    },
+    {
+      "id": "T15",
+      "name": "Curtain wall installation",
+      "start": "2027-07-05",
+      "finish": "2027-08-03",
+      "duration": 30,
+      "predecessors": [
+        "T10",
+        "T14"
+      ],
+      "owner": "Clearview Facades",
+      "percentComplete": 85
+    },
+    {
+      "id": "T16",
+      "name": "Brick cladding",
+      "start": "2027-07-05",
+      "finish": "2027-07-29",
+      "duration": 25,
+      "predecessors": [
+        "T10"
+      ],
+      "owner": "Hallam Masonry",
+      "percentComplete": 100
+    },
+    {
+      "id": "T17",
+      "name": "Windows and external doors",
+      "start": "2027-07-30",
+      "finish": "2027-08-13",
+      "duration": 15,
+      "predecessors": [
+        "T16"
+      ],
+      "owner": "Clearview Facades",
+      "percentComplete": 5
+    },
+    {
+      "id": "T18",
+      "name": "Watertight inspection",
+      "start": "2027-08-14",
+      "finish": "2027-08-14",
+      "duration": 1,
+      "predecessors": [
+        "T13",
+        "T15",
+        "T17"
+      ],
+      "owner": "Main contractor",
+      "percentComplete": 0
+    },
+    {
+      "id": "T19",
+      "name": "Electrical first fix",
+      "start": "2027-07-05",
+      "finish": "2027-07-29",
+      "duration": 25,
+      "predecessors": [
+        "T10"
+      ],
+      "owner": "Voltline M&E",
+      "percentComplete": 100
+    },
+    {
+      "id": "T20",
+      "name": "Mechanical first fix",
+      "start": "2027-07-05",
+      "finish": "2027-08-03",
+      "duration": 30,
+      "predecessors": [
+        "T10"
+      ],
+      "owner": "Voltline M&E",
+      "percentComplete": 85,
+      "note": "Plant room redesign added ductwork."
+    },
+    {
+      "id": "T21",
+      "name": "Sprinkler installation",
+      "start": "2027-08-04",
+      "finish": "2027-08-18",
+      "duration": 15,
+      "predecessors": [
+        "T20"
+      ],
+      "owner": "Firegate Protection",
+      "percentComplete": 0
+    },
+    {
+      "id": "T22",
+      "name": "Lift installation",
+      "start": "2027-08-15",
+      "finish": "2027-09-13",
+      "duration": 30,
+      "predecessors": [
+        "T11",
+        "T18"
+      ],
+      "owner": "Ascent Lifts",
+      "percentComplete": 0
+    },
+    {
+      "id": "T23",
+      "name": "Partitions and drylining",
+      "start": "2027-08-15",
+      "finish": "2027-09-08",
+      "duration": 25,
+      "predecessors": [
+        "T18",
+        "T19",
+        "T20"
+      ],
+      "owner": "Linden Interiors",
+      "percentComplete": 0
+    },
+    {
+      "id": "T24",
+      "name": "Floor screeds",
+      "start": "2027-09-09",
+      "finish": "2027-09-18",
+      "duration": 10,
+      "predecessors": [
+        "T23"
+      ],
+      "owner": "Corbel Concrete",
+      "percentComplete": 0
+    },
+    {
+      "id": "T43",
+      "name": "Acoustic testing",
+      "start": "2027-09-19",
+      "finish": "2027-09-21",
+      "duration": 3,
+      "predecessors": [
+        "T24"
+      ],
+      "owner": "Linden Interiors",
+      "percentComplete": 0,
+      "note": "Added by client for residential floors."
+    },
+    {
+      "id": "T25",
+      "name": "M&E second fix",
+      "start": "2027-09-09",
+      "finish": "2027-09-28",
+      "duration": 20,
+      "predecessors": [
+        "T23"
+      ],
+      "owner": "Voltline M&E",
+      "percentComplete": 0
+    },
+    {
+      "id": "T26",
+      "name": "Suspended ceilings",
+      "start": "2027-09-29",
+      "finish": "2027-10-13",
+      "duration": 15,
+      "predecessors": [
+        "T21",
+        "T25"
+      ],
+      "owner": "Linden Interiors",
+      "percentComplete": 0
+    },
+    {
+      "id": "T28",
+      "name": "Bathrooms and kitchens",
+      "start": "2027-09-29",
+      "finish": "2027-10-18",
+      "duration": 20,
+      "predecessors": [
+        "T24",
+        "T25"
+      ],
+      "owner": "Linden Interiors",
+      "percentComplete": 0
+    },
+    {
+      "id": "T29",
+      "name": "Floor finishes",
+      "start": "2027-10-19",
+      "finish": "2027-10-30",
+      "duration": 12,
+      "predecessors": [
+        "T26",
+        "T28"
+      ],
+      "owner": "Linden Interiors",
+      "percentComplete": 0
+    },
+    {
+      "id": "T30",
+      "name": "Painting and decorating",
+      "start": "2027-10-14",
+      "finish": "2027-10-28",
+      "duration": 15,
+      "predecessors": [
+        "T26"
+      ],
+      "owner": "Linden Interiors",
+      "percentComplete": 0,
+      "note": "Joinery now supplied and fitted within the fit-out package (was T27)."
+    },
+    {
+      "id": "T31",
+      "name": "External drainage and ducts",
+      "start": "2027-04-28",
+      "finish": "2027-05-12",
+      "duration": 15,
+      "predecessors": [
+        "T06"
+      ],
+      "owner": "Brennan Groundworks",
+      "percentComplete": 100
+    },
+    {
+      "id": "T42",
+      "name": "Substation upgrade",
+      "start": "2027-05-13",
+      "finish": "2027-06-01",
+      "duration": 20,
+      "predecessors": [
+        "T31"
+      ],
+      "owner": "Voltline M&E",
+      "percentComplete": 100,
+      "note": "Network operator requires a larger transformer."
+    },
+    {
+      "id": "T32",
+      "name": "Hard landscaping",
+      "start": "2027-08-22",
+      "finish": "2027-09-10",
+      "duration": 20,
+      "predecessors": [
+        "T18",
+        "T31"
+      ],
+      "owner": "Greenway Landscapes",
+      "percentComplete": 0
+    },
+    {
+      "id": "T34",
+      "name": "Utility connections",
+      "start": "2027-06-02",
+      "finish": "2027-06-11",
+      "duration": 10,
+      "predecessors": [
+        "T31",
+        "T42"
+      ],
+      "owner": "Main contractor",
+      "percentComplete": 100
+    },
+    {
+      "id": "T35",
+      "name": "M&E testing and commissioning",
+      "start": "2027-09-29",
+      "finish": "2027-10-13",
+      "duration": 15,
+      "predecessors": [
+        "T25",
+        "T34"
+      ],
+      "owner": "Voltline M&E",
+      "percentComplete": 0
+    },
+    {
+      "id": "T36",
+      "name": "Lift testing and certification",
+      "start": "2027-10-14",
+      "finish": "2027-10-18",
+      "duration": 5,
+      "predecessors": [
+        "T22",
+        "T35"
+      ],
+      "owner": "Ascent Lifts",
+      "percentComplete": 0
+    },
+    {
+      "id": "T37",
+      "name": "Fire alarm and life-safety tests",
+      "start": "2027-10-14",
+      "finish": "2027-10-18",
+      "duration": 5,
+      "predecessors": [
+        "T21",
+        "T35"
+      ],
+      "owner": "Firegate Protection",
+      "percentComplete": 0
+    },
+    {
+      "id": "T38",
+      "name": "Snagging",
+      "start": "2027-10-31",
+      "finish": "2027-11-09",
+      "duration": 10,
+      "predecessors": [
+        "T29",
+        "T30",
+        "T36",
+        "T37",
+        "T43"
+      ],
+      "owner": "Main contractor",
+      "percentComplete": 0
+    },
+    {
+      "id": "T39",
+      "name": "Building control final inspection",
+      "start": "2027-11-10",
+      "finish": "2027-11-12",
+      "duration": 3,
+      "predecessors": [
+        "T38",
+        "T32"
+      ],
+      "owner": "Main contractor",
+      "percentComplete": 0,
+      "note": "Soft landscaping moved to a separate post-completion contract."
+    },
+    {
+      "id": "T40",
+      "name": "Practical completion and handover",
+      "start": "2027-11-13",
+      "finish": "2027-11-14",
+      "duration": 2,
+      "predecessors": [
+        "T39"
+      ],
+      "owner": "Main contractor",
+      "percentComplete": 0
+    }
+  ]
+}
