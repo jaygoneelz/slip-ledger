@@ -8,9 +8,10 @@
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
     "test": "vitest run",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p mcp/tsconfig.json",
     "data:nyc": "node scripts/fetch-nyc.mjs",
-    "data:sample": "node scripts/generate-demo.mjs"
+    "data:sample": "node scripts/generate-demo.mjs",
+    "mcp:build": "vite build --config mcp/vite.config.ts"
   },
   "dependencies": {
     "react": "^19.3.1",

@@ -38,6 +38,7 @@ The general job is the same as on any construction project: when the update land
 - **Impact summary.** A plain-English paragraph you can copy into a briefing. It is generated from the data, with no AI calls.
 - **Task-level mode** for the sample programme or your own JSON/CSV files: start/finish/duration/predecessor changes, critical path before and after, finish drivers, affected successors.
 - **Accessible:** keyboard navigation for the list and the Gantt, visible focus, WCAG AA contrast, layouts for 375px and 1440px.
+- **Ask Claude about it.** An [MCP server](#ask-claude-mcp-server) exposes the same comparison engine as tools, so an AI assistant answers from computed numbers instead of guessing.
 
 | Silent slip with its forecast history | 375px |
 | --- | --- |
@@ -63,6 +64,51 @@ The NYC comparison and the task-schedule diff are different problems: portfolio 
 NYC publishes actual dates for design, procurement and construction, plus a forecast end for the current phase only. One bar per project, split into phases, keeps 700+ projects readable. Any stretch with no phase dates is drawn pale and labelled in the legend, so the chart never makes up a phase split.
 *Trade-off:* adjacent phase colours are close in contrast. White seams between segments separate them, and the details table gives every phase date as text.
 
+**5. The AI explains; the engine calculates.**
+The MCP tools return numbers computed by the same tested functions the web app uses, and each result carries its source. When a question can't be answered honestly, the tool returns an error that says why rather than a number for the model to make sense of. For example, asking for "slips with no reason" in 2023, before reasons were collected, gets an error.
+*Trade-off:* the tools are fixed queries (compare, find, search, history), not free-form SQL. Some questions take two calls. In return, every figure the assistant quotes can be traced to code with tests.
+
+## Ask Claude (MCP server)
+
+`mcp/` holds a local [Model Context Protocol](https://modelcontextprotocol.io) server built on the official SDK. Connect it to Claude Desktop, Claude Code or any MCP client and ask things like:
+
+- "Which DDC projects slipped with no reason in the latest NYC report?"
+- "Show me the forecast history for the NYPL pedestrian improvements."
+- "Compare the January and May 2026 reports for Parks."
+- "Here are two programme exports. What's driving the finish date?"
+
+| Tool | Answers |
+| --- | --- |
+| `list_reports` | Which reports exist, and which recorded reasons |
+| `compare_reports` | Portfolio counts, median slip, top reasons and agencies, optionally for one agency |
+| `find_slips` | Projects that finished later, filtered by agency, borough, minimum days, reason given or not |
+| `search_projects` | Find a project by name, id, borough or description |
+| `project_history` | One project's forecast, phase, change and reason in every report |
+| `compare_schedule_files` | Task-level diff of two JSON/CSV programmes: finish change, drivers, critical path, moves with no note |
+
+All tools are read-only and run locally against the bundled snapshot.
+
+```bash
+npm install && npm ci --prefix mcp
+npm run mcp:build
+# Claude Code
+claude mcp add schedule-review -- node /absolute/path/to/schedule-review/mcp/dist/server.mjs
+```
+
+For Claude Desktop, add this to `claude_desktop_config.json`:
+
+```json
+{
+  "mcpServers": {
+    "schedule-review": { "command": "node", "args": ["/absolute/path/to/schedule-review/mcp/dist/server.mjs"] }
+  }
+}
+```
+
+`node mcp/scripts/smoke.mjs <baseline> <update>` starts the server through a real MCP client and calls every tool once.
+
+[TODO: Jay — add a screenshot or short GIF of asking Claude one of the questions above.]
+
 ## Checked against the source
 
 - For every pair of consecutive reports, the app's computed change in completion date matches the `variance` column NYC publishes, across 6,007 project updates. That check is a Vitest test against the real snapshot (`src/lib/nyc/compare.test.ts`).
@@ -73,7 +119,7 @@ NYC publishes actual dates for design, procurement and construction, plus a fore
 I used Claude as a coding agent. I gave it a written spec (features, stack limits, "ask before adding dependencies or pushing", code-style rules) and required evidence at each step rather than claims:
 
 - **Data claims were verified, not taken on trust.** Before choosing NYC, the agent compared it against the UK major-projects data, MTA milestone schedules and city capital-improvement datasets, then queried the live API to confirm the volumes. Profiling the real data exposed the 2024 reason-field cut-off. That corrected an earlier headline figure and became design decision 1.
-- **Tests as the contract.** 48 Vitest tests cover parsing, diff, critical path, the NYC comparison and its summary, including the published-variance check above.
+- **Tests as the contract.** 57 Vitest tests cover parsing, diff, critical path, the NYC comparison and its summary, and every MCP tool, including the published-variance check above. The MCP server was also exercised end to end through the SDK's own client.
 - **Browser checks.** Scripted Playwright runs at 1440px and 375px covered keyboard navigation in both lists, filters, period switching, all three data sources, file upload with good and bad CSVs, Copy, and console errors.
 - **Contrast checked numerically.** Every text and UI colour pair was run through the WCAG formula. One input border was darkened, and seams were added between phase segments.
 
@@ -107,15 +153,17 @@ npm test             # Vitest
 npm run build        # strict type-check + production build
 npm run data:nyc     # refresh the NYC snapshot from NYC Open Data
 npm run data:sample  # regenerate the fictional sample programme
+npm run mcp:build    # build the MCP server (after npm ci --prefix mcp)
 ```
 
-Stack: Vite, React and TypeScript (strict), plain CSS, Vitest. No UI framework and no backend.
+Stack: Vite, React and TypeScript (strict), plain CSS, Vitest. No UI framework and no backend. The MCP server uses `@modelcontextprotocol/sdk` and `zod`. It is a separate package in `mcp/`, so neither is part of the web app.
 
 ```
 src/
   lib/nyc/        NYC decode, period comparison, review adapter (+ tests)
   lib/            task diff, critical path, parsing, review model, filters (+ tests)
   components/     SourceBar, ImpactSummary, ChangeList, Gantt, DetailsPanel, FileLoader
+mcp/src/          MCP server and its tools (+ tests)
 scripts/          fetch-nyc.mjs, generate-demo.mjs
 public/data/      NYC snapshot
 ```

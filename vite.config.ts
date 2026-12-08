@@ -4,6 +4,6 @@ export default defineConfig({
   base: '/schedule-review/',
   test: {
     environment: 'node',
-    include: ['src/**/*.test.ts'],
+    include: ['src/**/*.test.ts', 'mcp/src/**/*.test.ts'],
   },
 })

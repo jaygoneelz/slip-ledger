@@ -1,0 +1,17 @@
+{
+  "name": "schedule-review-mcp",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "description": "MCP server that answers schedule questions from the Schedule Change Review engine",
+  "bin": {
+    "schedule-review-mcp": "dist/server.mjs"
+  },
+  "scripts": {
+    "start": "node dist/server.mjs"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.2",
+    "zod": "^4.6.7"
+  }
+}
