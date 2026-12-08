@@ -255,7 +255,7 @@ export function nycReviewModel(ds: NycDataset, from: string, to: string): Review
     groups: [
       { id: 'silentSlip', label: 'Later, no reason given', tone: 'warning' },
       { id: 'explainedSlip', label: 'Later, reason given', tone: 'critical' },
-      { id: 'unrecordedSlip', label: 'Later (reasons not yet recorded)', tone: 'critical' },
+      { id: 'unrecordedSlip', label: 'Later, before reasons were recorded', tone: 'critical' },
       { id: 'earlier', label: 'Earlier', tone: 'positive' },
       { id: 'other', label: 'Other changes', tone: 'neutral' },
     ],

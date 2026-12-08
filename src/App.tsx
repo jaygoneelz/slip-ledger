@@ -117,7 +117,7 @@ export function App() {
         )}
         {source === 'nyc' && nyc.status === 'error' && (
           <div className="panel status-panel" role="alert">
-            <p>Couldn't load the NYC data ({nyc.message}).</p>
+            <p>Couldn't load the NYC data ({nyc.message}). Check your connection and try again, or switch to the sample programme.</p>
             <div className="status-panel__actions">
               <button type="button" className="button" onClick={() => setAttempt((n) => n + 1)}>
                 Try again

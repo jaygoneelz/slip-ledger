@@ -69,7 +69,7 @@ export function FileLoader({ onLoad }: Props) {
             </p>
           )}
           <button type="submit" className="button button--primary">
-            Compare
+            Compare schedules
           </button>
         </form>
       </details>

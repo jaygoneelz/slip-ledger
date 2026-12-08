@@ -14,6 +14,8 @@ interface Props {
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
 const MARKER_W = 10
 
+const span = (b: Bar) => (b.start ? `${formatDate(b.start)} – ${formatDate(b.finish)}` : `finish ${formatDate(b.finish)}`)
+
 /** Extra context for screen readers; the visible text stays part of the accessible name. */
 function rowDescription(item: ReviewItem, model: ReviewModel): string {
   const parts: string[] = []
@@ -130,7 +132,7 @@ export function Gantt({ model, items, selectedId, selectionTick, onSelect }: Pro
       </div>
 
       {items.length === 0 ? (
-        <p className="gantt__empty muted">Nothing to chart for these filters.</p>
+        <p className="gantt__empty muted">Nothing to chart: no rows match these filters.</p>
       ) : (
         <div className="gantt__viewport" ref={viewportRef}>
           <div className="gantt__canvas" style={{ ['--timeline-w' as string]: `${totalDays * dw}px` }}>
@@ -185,7 +187,11 @@ export function Gantt({ model, items, selectedId, selectionTick, onSelect }: Pro
                       </div>
                       <div className="gantt-row__track">
                         {item.before && (
-                          <span className={`gantt-bar gantt-bar--baseline${item.before.start ? '' : ' is-marker'}`} style={box(item.before)} />
+                          <span
+                            className={`gantt-bar gantt-bar--baseline${item.before.start ? '' : ' is-marker'}`}
+                            style={box(item.before)}
+                            title={`${model.beforeName}: ${span(item.before)}`}
+                          />
                         )}
                         {item.after && (
                           <span
@@ -193,6 +199,9 @@ export function Gantt({ model, items, selectedId, selectionTick, onSelect }: Pro
                               item.after.segments?.length ? ' has-segments' : ''
                             }`}
                             style={box(item.after)}
+                            title={`${model.afterName}: ${span(item.after)}${
+                              item.after.segments?.length ? `\n${item.after.segments.map((g) => `${g.kind[0]!.toUpperCase()}${g.kind.slice(1)}: ${span(g)}`).join('\n')}` : ''
+                            }`}
                           >
                             {item.after.start &&
                               item.after.segments?.map((s) => (

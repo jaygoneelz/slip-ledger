@@ -1,4 +1,5 @@
 import { useMemo, useRef, useState } from 'react'
+import { formatDelta } from '../lib/dates'
 import type { ReviewModel } from '../lib/review'
 
 interface Props {
@@ -38,7 +39,7 @@ export function ImpactSummary({ model, onSelect }: Props) {
 
   return (
     <section className="summary panel" aria-labelledby="summary-heading">
-      <div className="summary__figures">
+      <div className="summary__top">
         <h2 id="summary-heading">Impact summary</h2>
         <dl className="figures">
           {model.figures.map((f) => (
@@ -48,28 +49,6 @@ export function ImpactSummary({ model, onSelect }: Props) {
             </div>
           ))}
         </dl>
-        {model.highlights.length > 0 && (
-          <div className="summary__links">
-            {model.highlights.map((h) => (
-              <div key={h.label}>
-                <span className="summary__links-label">{h.label}:</span>
-                <ul className={h.named ? 'highlight-list highlight-list--named' : 'highlight-list'}>
-                  {h.ids.map((id) => {
-                    const item = byId.get(id)
-                    return (
-                      <li key={id}>
-                        <button type="button" className="link-button" onClick={() => onSelect(id)}>
-                          {item ? (h.named ? `${item.label} ${item.name}` : item.label) : id}
-                        </button>
-                        {h.named && item?.delta ? <span className="delta delta--late"> +{item.delta.toLocaleString('en-GB')}d</span> : null}
-                      </li>
-                    )
-                  })}
-                </ul>
-              </div>
-            ))}
-          </div>
-        )}
       </div>
 
       <div className="summary__text">
@@ -93,6 +72,29 @@ export function ImpactSummary({ model, onSelect }: Props) {
           </p>
         )}
       </div>
+
+      {model.highlights.length > 0 && (
+        <div className="summary__links">
+          {model.highlights.map((h) => (
+            <div key={h.label}>
+              <h3 className="summary__links-label">{h.label}</h3>
+              <ul className={h.named ? 'highlight-list highlight-list--named' : 'highlight-list'}>
+                {h.ids.map((id) => {
+                  const item = byId.get(id)
+                  return (
+                    <li key={id}>
+                      <button type="button" className="link-button" onClick={() => onSelect(id)}>
+                        {item ? (h.named ? `${item.label} ${item.name}` : item.label) : id}
+                      </button>
+                      {h.named && item?.delta ? <span className="delta delta--late"> {formatDelta(item.delta)}</span> : null}
+                    </li>
+                  )
+                })}
+              </ul>
+            </div>
+          ))}
+        </div>
+      )}
     </section>
   )
 }

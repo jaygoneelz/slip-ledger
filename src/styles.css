@@ -17,10 +17,11 @@
   --bar-update: #4a72b0;
   --bar-baseline: #e1e6ec;
   --bar-baseline-edge: #75808d;
-  --seg-design: #6f8fc4;
-  --bar-pale: #c9d6ea;
-  --seg-procurement: #3d67a8;
-  --seg-construction: #1e3c6e;
+  /* Ordinal one-hue ramp for phases, checked with the dataviz validator (--ordinal). */
+  --seg-design: #84b9f3;
+  --seg-procurement: #257de0;
+  --seg-construction: #0f4a96;
+  --bar-pale: #f1f3f6;
   --focus: #1d5fbf;
   --radius: 6px;
   --label-w: 248px;
@@ -451,21 +452,26 @@ summary {
 
 .summary {
   display: grid;
-  grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+  grid-template-columns: minmax(0, 2fr) minmax(260px, 1fr);
+  grid-template-areas:
+    'top top'
+    'text links';
 }
 
-.summary__figures {
+.summary__top {
+  grid-area: top;
   display: flex;
-  flex-direction: column;
-  gap: 14px;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 40px;
   padding: 16px 18px;
-  border-right: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
 }
 
 .figures {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, auto));
-  gap: 8px 24px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 36px;
   margin: 0;
 }
 
@@ -491,16 +497,21 @@ summary {
 }
 
 .summary__links {
+  grid-area: links;
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 14px;
+  padding: 16px 18px;
+  border-left: 1px solid var(--border);
 }
 
 .summary__links-label {
-  font-weight: 600;
+  font-size: 13px;
+  margin-bottom: 4px;
 }
 
 .summary__text {
+  grid-area: text;
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -519,7 +530,7 @@ summary {
   display: flex;
   flex-direction: column;
   gap: 6px;
-  max-width: 78ch;
+  max-width: 82ch;
 }
 
 .summary__status {
@@ -1103,10 +1114,11 @@ summary {
 
   .summary {
     grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: 'top' 'links' 'text';
   }
 
-  .summary__figures {
-    border-right: 0;
+  .summary__links {
+    border-left: 0;
     border-bottom: 1px solid var(--border);
   }
 }
@@ -1158,7 +1170,9 @@ summary {
   }
 
   .figures {
+    display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
+    width: 100%;
   }
 
   .gantt-row__label {
@@ -1317,7 +1331,7 @@ summary {
 .gantt-bar--update.has-segments,
 .legend__swatch--update.is-pale {
   background: var(--bar-pale);
-  box-shadow: inset 0 0 0 1px var(--seg-design);
+  box-shadow: inset 0 0 0 1px var(--bar-baseline-edge);
   overflow: hidden;
 }
 

@@ -53,7 +53,7 @@ export function ChangeList({ model, items, filters, onFilters, selectedId, onSel
       <div className="changes__head">
         <h2 id="changes-heading">Changes</h2>
         <p className="changes__count" role="status" aria-live="polite">
-          {filtered ? `${items.length.toLocaleString('en-GB')} of ${all.length.toLocaleString('en-GB')}` : `${all.length.toLocaleString('en-GB')} changed`}
+          {filtered ? `${items.length.toLocaleString('en-GB')} of ${all.length.toLocaleString('en-GB')}` : `${all.length.toLocaleString('en-GB')} changes`}
         </p>
       </div>
 
@@ -97,7 +97,7 @@ export function ChangeList({ model, items, filters, onFilters, selectedId, onSel
       <div className="changes__scroll">
         {items.length === 0 ? (
           <div className="empty">
-            <p>No changes match these filters.</p>
+            <p>No changes match these filters. Try another change type or {model.ownerLabel.toLowerCase()}, or clear them.</p>
             <button type="button" className="button" onClick={() => onFilters(NO_FILTERS)}>
               Clear filters
             </button>
