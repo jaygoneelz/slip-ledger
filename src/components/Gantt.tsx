@@ -1,73 +1,78 @@
-import { useEffect, useMemo, useRef, type KeyboardEvent } from 'react'
-import { formatDate, formatDelta, fromDay, monthLabel, toDay } from '../lib/dates'
+import { useEffect, useMemo, useRef, type CSSProperties, type KeyboardEvent } from 'react'
+import { formatDate, formatDelta, fromDay, toDay } from '../lib/dates'
 import { nextListId } from '../lib/keyboard'
-import { changeChips } from '../lib/labels'
-import type { GanttRow } from '../lib/rows'
-import type { ScheduleDiff, Task } from '../lib/types'
+import type { Bar, ReviewItem, ReviewModel } from '../lib/review'
 
 interface Props {
-  diff: ScheduleDiff
-  rows: GanttRow[]
+  model: ReviewModel
+  items: ReviewItem[]
   selectedId: string | null
   selectionTick: number
   onSelect: (id: string) => void
 }
 
-const DAY_WIDTH = 4
-const PAD_BEFORE = 4
-const PAD_AFTER = 30
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
+const MARKER_W = 10
 
-function span(task: Task, origin: number) {
-  const start = toDay(task.start)
-  return { left: (start - origin) * DAY_WIDTH, width: (toDay(task.finish) - start + 1) * DAY_WIDTH }
-}
-
-function rowLabel(row: GanttRow, diff: ScheduleDiff): string {
-  const parts = [`${row.id} ${row.name}`]
-  const c = row.change
-  if (row.before && row.after) {
-    parts.push(`Baseline ${formatDate(row.before.start)} to ${formatDate(row.before.finish)}`)
-    parts.push(`Update ${formatDate(row.after.start)} to ${formatDate(row.after.finish)}`)
-  } else if (row.after) {
-    parts.push(`Added, ${formatDate(row.after.start)} to ${formatDate(row.after.finish)}`)
-  } else if (row.before) {
-    parts.push(`Removed, was ${formatDate(row.before.start)} to ${formatDate(row.before.finish)}`)
-  }
-  if (row.after && diff.updateCritical.has(row.id)) parts.push('On critical path')
-  parts.push(c ? `Changes: ${changeChips(c).map((chip) => chip.text).join(', ')}` : 'No change')
+function rowLabel(item: ReviewItem, model: ReviewModel): string {
+  const parts = [`${item.label} ${item.name}`]
+  const range = (b: Bar) => (b.start ? `${formatDate(b.start)} to ${formatDate(b.finish)}` : `finishing ${formatDate(b.finish)}`)
+  if (item.before) parts.push(`${model.beforeName}: ${range(item.before)}`)
+  if (item.after) parts.push(`${model.afterName}: ${range(item.after)}`)
+  if (item.after?.critical) parts.push('On critical path')
+  parts.push(item.chips.length ? `Changes: ${item.chips.map((c) => c.text).join(', ')}` : 'No change')
   return parts.join('. ')
 }
 
-export function Gantt({ diff, rows, selectedId, selectionTick, onSelect }: Props) {
+export function Gantt({ model, items, selectedId, selectionTick, onSelect }: Props) {
   const viewportRef = useRef<HTMLDivElement>(null)
   const rowRefs = useRef(new Map<string, HTMLDivElement>())
+  const dw = model.dayWidth
 
-  const { origin, totalDays, months } = useMemo(() => {
-    const all = [...diff.baseline.tasks, ...diff.update.tasks]
-    const min = Math.min(...all.map((t) => toDay(t.start))) - PAD_BEFORE
-    const max = Math.max(...all.map((t) => toDay(t.finish))) + PAD_AFTER
-    const ticks: { day: number; label: string }[] = []
-    const first = new Date(fromDay(min) + 'T00:00:00Z')
-    for (let d = new Date(Date.UTC(first.getUTCFullYear(), first.getUTCMonth() + 1, 1)); ; d.setUTCMonth(d.getUTCMonth() + 1)) {
-      const iso = d.toISOString().slice(0, 10)
-      const day = toDay(iso)
-      if (day > max) break
-      ticks.push({ day, label: monthLabel(iso) })
+  // The scale covers every item in the model so it stays put while filtering.
+  const { origin, totalDays, ticks } = useMemo(() => {
+    const dates: number[] = []
+    for (const i of model.items) {
+      for (const b of [i.before, i.after]) {
+        if (!b) continue
+        dates.push(toDay(b.finish))
+        if (b.start) dates.push(toDay(b.start))
+      }
     }
-    return { origin: min, totalDays: max - min + 1, months: ticks }
-  }, [diff])
+    for (const m of model.markers) dates.push(toDay(m.date))
+    const pad = Math.ceil(24 / dw)
+    const min = Math.min(...dates) - pad
+    const max = Math.max(...dates) + Math.ceil(96 / dw)
+    const yearly = dw < 1
+    const out: { day: number; label: string }[] = []
+    const first = new Date(fromDay(min) + 'T00:00:00Z')
+    const cursor = yearly ? new Date(Date.UTC(first.getUTCFullYear() + 1, 0, 1)) : new Date(Date.UTC(first.getUTCFullYear(), first.getUTCMonth() + 1, 1))
+    while (true) {
+      const day = toDay(cursor.toISOString().slice(0, 10))
+      if (day > max) break
+      out.push({
+        day,
+        label: yearly ? String(cursor.getUTCFullYear()) : `${MONTHS[cursor.getUTCMonth()]} ${String(cursor.getUTCFullYear()).slice(2)}`,
+      })
+      if (yearly) cursor.setUTCFullYear(cursor.getUTCFullYear() + 1)
+      else cursor.setUTCMonth(cursor.getUTCMonth() + 1)
+    }
+    return { origin: min, totalDays: max - min + 1, ticks: out }
+  }, [model, dw])
 
-  const x = (iso: string) => (toDay(iso) - origin) * DAY_WIDTH
-  const timelineWidth = totalDays * DAY_WIDTH
-  const ids = rows.map((r) => r.id)
+  const x = (iso: string) => (toDay(iso) - origin) * dw
+  const endX = (iso: string) => x(iso) + Math.max(dw, 1)
+  const box = (b: Bar): CSSProperties =>
+    b.start ? { left: x(b.start), width: Math.max(endX(b.finish) - x(b.start), 3) } : { left: endX(b.finish) - MARKER_W / 2, width: MARKER_W }
+
+  const ids = items.map((r) => r.id)
   const tabStop = selectedId !== null && ids.includes(selectedId) ? selectedId : (ids[0] ?? null)
 
   useEffect(() => {
     const viewport = viewportRef.current
     const rowEl = selectedId ? rowRefs.current.get(selectedId) : undefined
-    if (!viewport || !rowEl || !selectedId) return
-    const row = rows.find((r) => r.id === selectedId)
-    if (!row) return
+    const item = items.find((r) => r.id === selectedId)
+    if (!viewport || !rowEl || !item) return
 
     const header = viewport.querySelector<HTMLElement>('.gantt__scale')?.offsetHeight ?? 0
     const labelWidth = rowEl.querySelector<HTMLElement>('.gantt-row__label')?.offsetWidth ?? 0
@@ -77,18 +82,30 @@ export function Gantt({ diff, rows, selectedId, selectionTick, onSelect }: Props
       nextTop = Math.max(0, top - header - (viewport.clientHeight - header) / 3)
     }
 
-    const bars = [row.before, row.after].filter((t): t is Task => t !== undefined).map((t) => span(t, origin))
-    const barStart = Math.min(...bars.map((b) => b.left))
-    const barEnd = Math.max(...bars.map((b) => b.left + b.width))
-    const visibleWidth = viewport.clientWidth - labelWidth
+    const spans = [item.before, item.after].filter((b): b is Bar => !!b).map((b) => box(b) as { left: number; width: number })
     let nextLeft = viewport.scrollLeft
-    if (barStart < viewport.scrollLeft || barEnd > viewport.scrollLeft + visibleWidth) {
-      nextLeft = Math.max(0, barStart - Math.max(24, (visibleWidth - (barEnd - barStart)) / 2))
+    if (spans.length > 0) {
+      const barStart = Math.min(...spans.map((b) => b.left))
+      const barEnd = Math.max(...spans.map((b) => b.left + b.width))
+      const visibleWidth = viewport.clientWidth - labelWidth
+      if (barStart < viewport.scrollLeft || barEnd + 60 > viewport.scrollLeft + visibleWidth) {
+        const span = barEnd - barStart
+        nextLeft = span + 80 > visibleWidth ? Math.max(0, barEnd + 80 - visibleWidth) : Math.max(0, barStart - (visibleWidth - span) / 2)
+      }
     }
     const smooth = !window.matchMedia('(prefers-reduced-motion: reduce)').matches
     viewport.scrollTo({ top: nextTop, left: nextLeft, behavior: smooth ? 'smooth' : 'auto' })
-    // selectionTick re-runs this when the same task is chosen again.
-  }, [selectedId, selectionTick, rows, origin])
+    // selectionTick re-runs this when the same item is chosen again.
+  }, [selectedId, selectionTick])
+
+  // Open on the most recent data rather than the start of the timeline.
+  useEffect(() => {
+    const viewport = viewportRef.current
+    const anchor = model.markers.find((m) => m.tone === 'data') ?? model.markers[0]
+    if (!viewport || !anchor) return
+    const labelWidth = viewport.querySelector<HTMLElement>('.gantt__corner')?.offsetWidth ?? 0
+    viewport.scrollLeft = Math.max(0, x(anchor.date) - (viewport.clientWidth - labelWidth) * 0.2)
+  }, [model])
 
   const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
     const next = nextListId(ids, tabStop, e.key)
@@ -98,103 +115,111 @@ export function Gantt({ diff, rows, selectedId, selectionTick, onSelect }: Props
     rowRefs.current.get(next)?.focus({ preventScroll: true })
   }
 
-  const markers = [
-    { key: 'data', iso: diff.update.dataDate, label: 'Data date', side: 'right' as const },
-    { key: 'base', iso: diff.baselineFinish, label: 'Baseline finish', side: 'left' as const },
-    { key: 'upd', iso: diff.updateFinish, label: 'Updated finish', side: 'right' as const },
-  ].filter((m): m is { key: string; iso: string; label: string; side: 'left' | 'right' } => !!m.iso)
-  if (diff.finishDelta === 0) markers.splice(markers.findIndex((m) => m.key === 'base'), 1)
-
   return (
     <section className="gantt panel" aria-labelledby="gantt-heading">
       <div className="gantt__head">
         <h2 id="gantt-heading">Schedule</h2>
         <ul className="legend" aria-label="Legend">
-          <li>
-            <span className="legend__swatch legend__swatch--baseline" aria-hidden="true" /> Baseline
-          </li>
-          <li>
-            <span className="legend__swatch legend__swatch--update" aria-hidden="true" /> Update
-          </li>
-          <li>
-            <span className="legend__swatch legend__swatch--critical" aria-hidden="true" /> Critical (update)
-          </li>
+          {model.legend.map((l) => (
+            <li key={l.key}>
+              <span className={`legend__swatch legend__swatch--${l.key}${model.source === 'nyc' && l.key === 'update' ? ' is-pale' : ''}`} aria-hidden="true" /> {l.label}
+            </li>
+          ))}
         </ul>
       </div>
 
-      <div className="gantt__viewport" ref={viewportRef}>
-        <div className="gantt__canvas" style={{ ['--timeline-w' as string]: `${timelineWidth}px` }}>
-          <div className="gantt__scale" aria-hidden="true">
-            <div className="gantt__corner">Task</div>
-            <div className="gantt__axis">
-              {months.map((m) => (
-                <span key={m.day} className="gantt__month" style={{ left: (m.day - origin) * DAY_WIDTH }}>
-                  {m.label}
-                </span>
-              ))}
-              {markers.map((m) => (
-                <span key={m.key} className={`gantt__marker-label gantt__marker-label--${m.key} is-${m.side}`} style={{ left: x(m.iso) + DAY_WIDTH }}>
-                  {m.label}
-                </span>
-              ))}
-            </div>
-          </div>
-
-          <div className="gantt__body">
-            <div className="gantt__grid" aria-hidden="true">
-              {months.map((m) => (
-                <span key={m.day} className="gantt__gridline" style={{ left: (m.day - origin) * DAY_WIDTH }} />
-              ))}
-              {markers.map((m) => (
-                <span key={m.key} className={`gantt__line gantt__line--${m.key}`} style={{ left: x(m.iso) + DAY_WIDTH }} />
-              ))}
+      {items.length === 0 ? (
+        <p className="gantt__empty muted">Nothing to chart for these filters.</p>
+      ) : (
+        <div className="gantt__viewport" ref={viewportRef}>
+          <div className="gantt__canvas" style={{ ['--timeline-w' as string]: `${totalDays * dw}px` }}>
+            <div className="gantt__scale" aria-hidden="true">
+              <div className="gantt__corner">{model.source === 'nyc' ? 'Project' : 'Task'}</div>
+              <div className="gantt__axis">
+                {ticks.map((t) => (
+                  <span key={t.day} className="gantt__month" style={{ left: (t.day - origin) * dw }}>
+                    {t.label}
+                  </span>
+                ))}
+                {model.markers.map((m) => (
+                  <span key={m.key} className={`gantt__marker-label gantt__marker-label--${m.tone} is-${m.side}`} style={{ left: endX(m.date) }}>
+                    {m.label}
+                  </span>
+                ))}
+              </div>
             </div>
 
-            <div role="listbox" aria-label="Tasks on the schedule chart" className="gantt__rows" onKeyDown={onKeyDown}>
-              {rows.map((row) => {
-                const selected = row.id === selectedId
-                const critical = !!row.after && diff.updateCritical.has(row.id)
-                const removed = !row.after
-                const added = !row.before
-                const end = row.after ?? row.before!
-                const delta = row.change?.finishDelta
-                return (
-                  <div
-                    key={row.id}
-                    ref={(el) => {
-                      if (el) rowRefs.current.set(row.id, el)
-                      else rowRefs.current.delete(row.id)
-                    }}
-                    role="option"
-                    aria-selected={selected}
-                    aria-label={rowLabel(row, diff)}
-                    tabIndex={row.id === tabStop ? 0 : -1}
-                    className={`gantt-row${selected ? ' is-selected' : ''}${row.change ? ' is-changed' : ''}`}
-                    onClick={() => onSelect(row.id)}
-                  >
-                    <div className="gantt-row__label">
-                      <span className="task-id">{row.id}</span>
-                      <span className={`gantt-row__name${removed ? ' is-removed' : ''}`}>{row.name}</span>
+            <div className="gantt__body">
+              <div className="gantt__grid" aria-hidden="true">
+                {ticks.map((t) => (
+                  <span key={t.day} className="gantt__gridline" style={{ left: (t.day - origin) * dw }} />
+                ))}
+                {model.markers.map((m) => (
+                  <span key={m.key} className={`gantt__line gantt__line--${m.tone}`} style={{ left: endX(m.date) }} />
+                ))}
+              </div>
+
+              <div role="listbox" aria-label={`${model.itemNoun}s on the schedule chart`} className="gantt__rows" onKeyDown={onKeyDown}>
+                {items.map((item) => {
+                  const selected = item.id === selectedId
+                  const end = item.after ?? item.before
+                  const noteText = item.removed ? 'Dropped' : item.added ? 'New' : item.delta ? formatDelta(item.delta) : null
+                  return (
+                    <div
+                      key={item.id}
+                      ref={(el) => {
+                        if (el) rowRefs.current.set(item.id, el)
+                        else rowRefs.current.delete(item.id)
+                      }}
+                      role="option"
+                      aria-selected={selected}
+                      aria-label={rowLabel(item, model)}
+                      tabIndex={item.id === tabStop ? 0 : -1}
+                      className={`gantt-row${selected ? ' is-selected' : ''}${item.group ? ' is-changed' : ''}`}
+                      onClick={() => onSelect(item.id)}
+                    >
+                      <div className="gantt-row__label" title={`${item.label} ${item.name}`}>
+                        <span className="task-id">{item.label}</span>
+                        <span className={`gantt-row__name${item.removed ? ' is-removed' : ''}`}>{item.name}</span>
+                      </div>
+                      <div className="gantt-row__track">
+                        {item.before && (
+                          <span className={`gantt-bar gantt-bar--baseline${item.before.start ? '' : ' is-marker'}`} style={box(item.before)} />
+                        )}
+                        {item.after && (
+                          <span
+                            className={`gantt-bar gantt-bar--update${item.after.critical ? ' is-critical' : ''}${item.after.start ? '' : ' is-marker'}${
+                              item.after.segments?.length ? ' has-segments' : ''
+                            }`}
+                            style={box(item.after)}
+                          >
+                            {item.after.start &&
+                              item.after.segments?.map((s) => (
+                                <span
+                                  key={s.kind}
+                                  className={`gantt-seg gantt-seg--${s.kind}`}
+                                  style={{ left: x(s.start) - x(item.after!.start!), width: Math.max(endX(s.finish) - x(s.start), 2) }}
+                                />
+                              ))}
+                          </span>
+                        )}
+                        {end && noteText && (
+                          <span className="gantt-bar__note" style={{ left: endX(end.finish) + (end.start ? 6 : MARKER_W) }}>
+                            {noteText}
+                          </span>
+                        )}
+                      </div>
                     </div>
-                    <div className="gantt-row__track">
-                      {row.before && <span className="gantt-bar gantt-bar--baseline" style={span(row.before, origin)} />}
-                      {row.after && (
-                        <span className={`gantt-bar gantt-bar--update${critical ? ' is-critical' : ''}`} style={span(row.after, origin)} />
-                      )}
-                      {(removed || added || !!delta) && (
-                        <span className="gantt-bar__note" style={{ left: x(end.finish) + DAY_WIDTH + 6 }}>
-                          {removed ? 'Removed' : added ? 'New' : formatDelta(delta!)}
-                        </span>
-                      )}
-                    </div>
-                  </div>
-                )
-              })}
+                  )
+                })}
+              </div>
             </div>
           </div>
         </div>
-      </div>
-      <p className="hint">Click a bar or use ↑ ↓ in the chart. Ghost bars show the baseline.</p>
+      )}
+      <p className="hint">
+        Click a row or use ↑ ↓ in the chart. Dashed bars show the {model.source === 'nyc' ? 'earlier report' : 'baseline'}.
+      </p>
     </section>
   )
 }

@@ -1,52 +1,33 @@
-import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
+import { useEffect, useMemo, useRef, type KeyboardEvent } from 'react'
+import { isFiltered, listItems, NO_FILTERS, type Filters } from '../lib/filter'
 import { nextListId } from '../lib/keyboard'
-import { CHANGE_KIND_LABELS, changeChips, IMPACT_LABELS } from '../lib/labels'
-import type { ChangeKind, ImpactGroup, ScheduleDiff } from '../lib/types'
+import type { ReviewItem, ReviewModel } from '../lib/review'
 
 interface Props {
-  diff: ScheduleDiff
+  model: ReviewModel
+  items: ReviewItem[]
+  filters: Filters
+  onFilters: (f: Filters) => void
   selectedId: string | null
   onSelect: (id: string) => void
 }
 
-const GROUPS: ImpactGroup[] = ['finish', 'critical', 'other']
-const KINDS = Object.keys(CHANGE_KIND_LABELS) as ChangeKind[]
-
-export function ChangeList({ diff, selectedId, onSelect }: Props) {
-  const [kind, setKind] = useState<ChangeKind | 'all'>('all')
-  const [owner, setOwner] = useState('all')
-  const [query, setQuery] = useState('')
+export function ChangeList({ model, items, filters, onFilters, selectedId, onSelect }: Props) {
   const itemRefs = useRef(new Map<string, HTMLDivElement>())
+  const all = useMemo(() => listItems(model, NO_FILTERS), [model])
 
-  const owners = useMemo(() => [...new Set(diff.changes.map((c) => c.owner))].sort(), [diff])
+  const owners = useMemo(() => [...new Set(all.map((c) => c.owner))].sort(), [all])
   const kindCounts = useMemo(() => {
-    const counts = new Map<ChangeKind, number>()
-    for (const c of diff.changes) for (const k of c.kinds) counts.set(k, (counts.get(k) ?? 0) + 1)
+    const counts = new Map<string, number>()
+    for (const c of all) for (const k of c.kinds) counts.set(k, (counts.get(k) ?? 0) + 1)
     return counts
-  }, [diff])
+  }, [all])
 
-  useEffect(() => {
-    setKind('all')
-    setOwner('all')
-    setQuery('')
-  }, [diff])
-
-  const visible = useMemo(() => {
-    const q = query.trim().toLowerCase()
-    return diff.changes.filter(
-      (c) =>
-        (kind === 'all' || c.kinds.includes(kind)) &&
-        (owner === 'all' || c.owner === owner) &&
-        (q === '' || `${c.id} ${c.name} ${c.owner}`.toLowerCase().includes(q)),
-    )
-  }, [diff, kind, owner, query])
-
-  const ids = visible.map((c) => c.id)
+  const ids = items.map((c) => c.id)
   const selectedVisible = selectedId !== null && ids.includes(selectedId)
   const tabStop = selectedVisible ? selectedId : (ids[0] ?? null)
-  const filtered = kind !== 'all' || owner !== 'all' || query.trim() !== ''
+  const filtered = isFiltered(filters)
 
-  // Keep the selected item visible when it was chosen elsewhere (Gantt, summary, successor links).
   useEffect(() => {
     if (selectedId) itemRefs.current.get(selectedId)?.scrollIntoView({ block: 'nearest' })
   }, [selectedId])
@@ -65,18 +46,14 @@ export function ChangeList({ diff, selectedId, onSelect }: Props) {
     itemRefs.current.get(next)?.focus()
   }
 
-  const clear = () => {
-    setKind('all')
-    setOwner('all')
-    setQuery('')
-  }
+  const set = (patch: Partial<Filters>) => onFilters({ ...filters, ...patch })
 
   return (
     <section className="changes panel" aria-labelledby="changes-heading" id="changes">
       <div className="changes__head">
         <h2 id="changes-heading">Changes</h2>
         <p className="changes__count" role="status" aria-live="polite">
-          {filtered ? `${visible.length} of ${diff.changes.length}` : `${diff.changes.length} changes`}
+          {filtered ? `${items.length.toLocaleString('en-GB')} of ${all.length.toLocaleString('en-GB')}` : `${all.length.toLocaleString('en-GB')} changed`}
         </p>
       </div>
 
@@ -86,29 +63,31 @@ export function ChangeList({ diff, selectedId, onSelect }: Props) {
           <input
             id="change-search"
             type="search"
-            placeholder="Task id, name or company"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
+            placeholder={model.source === 'nyc' ? 'Project, id, agency or borough' : 'Task id, name or company'}
+            value={filters.query}
+            onChange={(e) => set({ query: e.target.value })}
           />
         </div>
         <div className="field">
           <label htmlFor="change-kind">Change type</label>
-          <select id="change-kind" value={kind} onChange={(e) => setKind(e.target.value as ChangeKind | 'all')}>
+          <select id="change-kind" value={filters.kind} onChange={(e) => set({ kind: e.target.value })}>
             <option value="all">All types</option>
-            {KINDS.filter((k) => kindCounts.has(k)).map((k) => (
-              <option key={k} value={k}>
-                {CHANGE_KIND_LABELS[k]} ({kindCounts.get(k)})
-              </option>
-            ))}
+            {Object.entries(model.kindLabels)
+              .filter(([k]) => kindCounts.has(k))
+              .map(([k, label]) => (
+                <option key={k} value={k}>
+                  {label} ({kindCounts.get(k)})
+                </option>
+              ))}
           </select>
         </div>
         <div className="field">
-          <label htmlFor="change-owner">Subcontractor</label>
-          <select id="change-owner" value={owner} onChange={(e) => setOwner(e.target.value)}>
-            <option value="all">All subcontractors</option>
+          <label htmlFor="change-owner">{model.ownerLabel}</label>
+          <select id="change-owner" value={filters.owner} onChange={(e) => set({ owner: e.target.value })}>
+            <option value="all">All</option>
             {owners.map((o) => (
               <option key={o} value={o}>
-                {o}
+                {model.ownerName ? model.ownerName(o) : o}
               </option>
             ))}
           </select>
@@ -116,29 +95,28 @@ export function ChangeList({ diff, selectedId, onSelect }: Props) {
       </div>
 
       <div className="changes__scroll">
-        {visible.length === 0 ? (
+        {items.length === 0 ? (
           <div className="empty">
             <p>No changes match these filters.</p>
-            <button type="button" className="button" onClick={clear}>
+            <button type="button" className="button" onClick={() => onFilters(NO_FILTERS)}>
               Clear filters
             </button>
           </div>
         ) : (
           <div className="change-list" role="listbox" aria-label="Changes grouped by impact" onKeyDown={onKeyDown}>
-            {GROUPS.map((group) => {
-              const items = visible.filter((c) => c.impact === group)
-              if (items.length === 0) return null
+            {model.groups.map((group) => {
+              const groupItems = items.filter((c) => c.group === group.id)
+              if (groupItems.length === 0) return null
               return (
-                <div key={group} role="group" aria-labelledby={`group-${group}`} className="change-group">
-                  <div role="presentation" id={`group-${group}`} className={`change-group__title change-group__title--${group}`}>
-                    {IMPACT_LABELS[group]} <span className="change-group__count">{items.length}</span>
+                <div key={group.id} role="group" aria-labelledby={`group-${group.id}`} className="change-group">
+                  <div role="presentation" id={`group-${group.id}`} className={`change-group__title change-group__title--${group.tone}`}>
+                    {group.label} <span className="change-group__count">{groupItems.length.toLocaleString('en-GB')}</span>
                   </div>
-                  {items.map((c) => {
+                  {groupItems.map((c) => {
                     const selected = c.id === selectedId
                     return (
                       <div
                         key={c.id}
-                        id={`change-${c.id}`}
                         ref={(el) => {
                           if (el) itemRefs.current.set(c.id, el)
                           else itemRefs.current.delete(c.id)
@@ -150,12 +128,12 @@ export function ChangeList({ diff, selectedId, onSelect }: Props) {
                         onClick={() => onSelect(c.id)}
                       >
                         <span className="change-item__title">
-                          <span className="task-id">{c.id}</span>
-                          <span className={c.kinds.includes('removed') ? 'is-removed' : undefined}>{c.name}</span>
+                          <span className="task-id">{c.label}</span>
+                          <span className={c.removed ? 'is-removed' : undefined}>{c.name}</span>
                         </span>
-                        <span className="change-item__owner">{c.owner}</span>
+                        <span className="change-item__owner">{c.meta.slice(0, 2).join(' · ')}</span>
                         <span className="chips">
-                          {changeChips(c).map((chip) => (
+                          {c.chips.map((chip) => (
                             <span key={chip.text} className={`chip chip--${chip.tone}`}>
                               {chip.text}
                             </span>

@@ -37,7 +37,8 @@ export function monthLabel(iso: string): string {
 
 export function formatDelta(days: number, unit = 'd'): string {
   if (days === 0) return `0${unit}`
-  return `${days > 0 ? '+' : '−'}${Math.abs(days)}${unit}`
+  const abs = String(Math.abs(days)).replace(/\B(?=(\d{3})+(?!\d))/g, ',')
+  return `${days > 0 ? '+' : '−'}${abs}${unit}`
 }
 
 export function pluralDays(n: number): string {

@@ -1,0 +1,22 @@
+/** Thousands separators without relying on the runtime locale. */
+export function formatNumber(n: number): string {
+  const s = String(Math.abs(Math.round(n))).replace(/\B(?=(\d{3})+(?!\d))/g, ',')
+  return n < 0 ? `−${s}` : s
+}
+
+export function formatMoney(n: number | null): string | null {
+  if (n === null) return null
+  if (n >= 1e9) return `$${(n / 1e9).toFixed(1)}bn`
+  if (n >= 1e6) return `$${(n / 1e6).toFixed(1)}m`
+  if (n >= 1e3) return `$${Math.round(n / 1e3)}k`
+  return `$${formatNumber(n)}`
+}
+
+export function percent(part: number, whole: number): string {
+  return whole === 0 ? '0%' : `${Math.round((part / whole) * 100)}%`
+}
+
+export function days(n: number): string {
+  const a = Math.abs(n)
+  return `${formatNumber(a)} day${a === 1 ? '' : 's'}`
+}

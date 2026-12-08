@@ -17,6 +17,10 @@
   --bar-update: #4a72b0;
   --bar-baseline: #e1e6ec;
   --bar-baseline-edge: #75808d;
+  --seg-design: #6f8fc4;
+  --bar-pale: #c9d6ea;
+  --seg-procurement: #3d67a8;
+  --seg-construction: #1e3c6e;
   --focus: #1d5fbf;
   --radius: 6px;
   --label-w: 248px;
@@ -581,22 +585,32 @@ summary {
   color: #39424d;
 }
 
-.change-group__title--finish {
-  color: var(--critical);
-}
-
-.change-group__title--finish::before,
-.change-group__title--critical::before {
+.change-group__title::before {
   content: '';
   width: 8px;
   height: 8px;
   border-radius: 2px;
-  background: var(--critical);
+  background: var(--border-strong);
+}
+
+.change-group__title--critical {
+  color: var(--critical);
 }
 
 .change-group__title--critical::before {
-  background: transparent;
-  border: 1.5px solid var(--critical);
+  background: var(--critical);
+}
+
+.change-group__title--warning {
+  color: var(--warning);
+}
+
+.change-group__title--warning::before {
+  background: #b7791f;
+}
+
+.change-group__title--positive::before {
+  background: var(--added);
 }
 
 .change-group__count {
@@ -625,6 +639,12 @@ summary {
 
 .change-item:focus-visible {
   outline-offset: -2px;
+}
+
+.change-item__title .task-id,
+.details__head .task-id {
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 
 .change-item__title {
@@ -777,11 +797,11 @@ summary {
   color: var(--accent);
 }
 
-.gantt__marker-label--base {
+.gantt__marker-label--baseline {
   color: var(--muted);
 }
 
-.gantt__marker-label--upd {
+.gantt__marker-label--finish {
   color: var(--critical);
 }
 
@@ -809,11 +829,11 @@ summary {
   opacity: 0.6;
 }
 
-.gantt__line--base {
+.gantt__line--baseline {
   border-left: 1.5px dashed var(--bar-baseline-edge);
 }
 
-.gantt__line--upd {
+.gantt__line--finish {
   border-left: 1.5px solid var(--critical);
 }
 
@@ -938,11 +958,11 @@ summary {
   overflow-y: auto;
   padding: 14px;
   display: grid;
-  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   grid-template-areas:
     'head head'
     'note note'
-    'table successors';
+    'main side';
   gap: 12px 24px;
   align-content: start;
 }
@@ -965,28 +985,32 @@ summary {
   font-size: 13px;
 }
 
-.compare {
-  grid-area: table;
+.compare,
+.history {
   width: 100%;
   border-collapse: collapse;
   font-variant-numeric: tabular-nums;
 }
 
 .compare th,
-.compare td {
+.compare td,
+.history th,
+.history td {
   padding: 5px 8px 5px 0;
   text-align: left;
   border-bottom: 1px solid #eceff2;
   vertical-align: top;
 }
 
-.compare thead th {
+.compare thead th,
+.history thead th {
   font-size: 12px;
   color: var(--muted);
   font-weight: 600;
 }
 
-.compare tbody th {
+.compare tbody th,
+.history tbody th {
   font-weight: 550;
   color: var(--muted);
   white-space: nowrap;
@@ -1008,8 +1032,20 @@ summary {
   grid-area: note;
 }
 
-.details__succ {
-  grid-area: successors;
+.details__main {
+  grid-area: main;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+
+.details__side {
+  grid-area: side;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
 }
 
 .successors {
@@ -1060,7 +1096,7 @@ summary {
 @media (max-width: 1200px) {
   .details__scroll {
     grid-template-columns: minmax(0, 1fr);
-    grid-template-areas: 'head' 'note' 'table' 'successors';
+    grid-template-areas: 'head' 'note' 'main' 'side';
   }
 
   .summary {
@@ -1139,4 +1175,178 @@ summary {
   * {
     scroll-behavior: auto !important;
   }
+}
+
+/* Data source and status */
+
+.app-header__tagline {
+  margin-top: 2px;
+  color: var(--muted);
+}
+
+.source-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 10px 16px;
+  padding: 12px 16px;
+}
+
+.source-bar .field {
+  min-width: 170px;
+}
+
+.source-bar select {
+  height: 34px;
+  padding: 0 10px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+.source-bar #source {
+  min-width: 290px;
+}
+
+.source-bar__note {
+  flex: 1 1 320px;
+  font-size: 13px;
+  color: var(--muted);
+  padding-bottom: 6px;
+}
+
+.source-bar__note .tag {
+  margin-right: 4px;
+}
+
+.tag--real {
+  background: var(--added-weak);
+  color: var(--added);
+}
+
+.status-panel {
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.status-panel__actions {
+  display: flex;
+  gap: 8px;
+}
+
+.highlight-list {
+  display: inline;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.highlight-list li {
+  display: inline;
+}
+
+.highlight-list li + li::before {
+  content: ', ';
+}
+
+.highlight-list--named {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-top: 2px;
+}
+
+.highlight-list--named li + li::before {
+  content: none;
+}
+
+.pre-line {
+  white-space: pre-line;
+}
+
+.table-wrap {
+  overflow-x: auto;
+}
+
+.history tr.is-from th,
+.history tr.is-from td,
+.history tr.is-to th,
+.history tr.is-to td {
+  background: var(--accent-weak);
+}
+
+.history tr.is-between th,
+.history tr.is-between td {
+  background: #f3f6fb;
+}
+
+.details__description summary {
+  cursor: pointer;
+  color: var(--accent);
+  font-weight: 550;
+}
+
+.details__description p {
+  margin-top: 6px;
+  color: var(--muted);
+}
+
+.gantt__empty {
+  padding: 20px 14px;
+  flex: 1;
+}
+
+/* Phase segments (NYC) and finish-only markers */
+
+.legend__swatch--design {
+  background: var(--seg-design);
+}
+
+.legend__swatch--procurement {
+  background: var(--seg-procurement);
+}
+
+.legend__swatch--construction {
+  background: var(--seg-construction);
+}
+
+.gantt-bar--update.has-segments,
+.legend__swatch--update.is-pale {
+  background: var(--bar-pale);
+  box-shadow: inset 0 0 0 1px var(--seg-design);
+  overflow: hidden;
+}
+
+.gantt-seg {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  /* White seams separate phases whose fills are close in contrast. */
+  box-shadow: inset 1px 0 0 var(--surface), inset -1px 0 0 var(--surface);
+}
+
+.gantt-seg--design {
+  background: var(--seg-design);
+}
+
+.gantt-seg--procurement {
+  background: var(--seg-procurement);
+}
+
+.gantt-seg--construction {
+  background: var(--seg-construction);
+}
+
+.gantt-bar.is-marker {
+  height: 10px;
+  top: 11px;
+  border-radius: 1px;
+  transform: rotate(45deg);
+  width: 10px;
+}
+
+.gantt-bar--baseline.is-marker {
+  background: var(--surface);
 }

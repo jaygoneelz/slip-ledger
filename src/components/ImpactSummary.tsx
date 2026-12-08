@@ -1,10 +1,8 @@
 import { useMemo, useRef, useState } from 'react'
-import { formatDate, pluralDays } from '../lib/dates'
-import { buildImpactSummary } from '../lib/summary'
-import type { ScheduleDiff } from '../lib/types'
+import type { ReviewModel } from '../lib/review'
 
 interface Props {
-  diff: ScheduleDiff
+  model: ReviewModel
   onSelect: (id: string) => void
 }
 
@@ -26,17 +24,13 @@ async function copyText(text: string): Promise<boolean> {
   }
 }
 
-export function ImpactSummary({ diff, onSelect }: Props) {
-  const text = useMemo(() => buildImpactSummary(diff), [diff])
+export function ImpactSummary({ model, onSelect }: Props) {
   const [status, setStatus] = useState('')
   const timer = useRef<number | undefined>(undefined)
-
-  const drivers = diff.changes.filter((c) => c.impact === 'finish')
-  const newlyCritical = diff.changes.filter((c) => c.kinds.includes('nowCritical') || (c.kinds.includes('added') && c.isCritical))
-  const delta = diff.finishDelta
+  const byId = useMemo(() => new Map(model.items.map((i) => [i.id, i])), [model])
 
   const onCopy = async () => {
-    const ok = await copyText(text)
+    const ok = await copyText(model.summary)
     setStatus(ok ? 'Summary copied to clipboard' : 'Copy failed. Select the text and copy it manually.')
     window.clearTimeout(timer.current)
     timer.current = window.setTimeout(() => setStatus(''), 4000)
@@ -47,45 +41,33 @@ export function ImpactSummary({ diff, onSelect }: Props) {
       <div className="summary__figures">
         <h2 id="summary-heading">Impact summary</h2>
         <dl className="figures">
-          <div className="figure">
-            <dt>Baseline finish</dt>
-            <dd>{formatDate(diff.baselineFinish)}</dd>
-          </div>
-          <div className="figure">
-            <dt>Updated finish</dt>
-            <dd>{formatDate(diff.updateFinish)}</dd>
-          </div>
-          <div className={`figure ${delta > 0 ? 'figure--late' : delta < 0 ? 'figure--early' : ''}`}>
-            <dt>Finish change</dt>
-            <dd>{delta === 0 ? 'No change' : `${pluralDays(delta)} ${delta > 0 ? 'later' : 'earlier'}`}</dd>
-          </div>
-          <div className="figure">
-            <dt>Changed tasks</dt>
-            <dd>{diff.changes.length}</dd>
-          </div>
+          {model.figures.map((f) => (
+            <div key={f.label} className={`figure${f.tone ? ` figure--${f.tone}` : ''}`}>
+              <dt>{f.label}</dt>
+              <dd>{f.value}</dd>
+            </div>
+          ))}
         </dl>
-        {(drivers.length > 0 || newlyCritical.length > 0) && (
+        {model.highlights.length > 0 && (
           <div className="summary__links">
-            {drivers.length > 0 && (
-              <p>
-                <span className="summary__links-label">Drivers:</span>{' '}
-                {drivers.map((c) => (
-                  <button key={c.id} type="button" className="link-button" onClick={() => onSelect(c.id)}>
-                    {c.id} {c.name}
-                  </button>
-                ))}
-              </p>
-            )}
-            {newlyCritical.length > 0 && (
-              <p>
-                <span className="summary__links-label">Newly critical:</span>{' '}
-                {newlyCritical.map((c) => (
-                  <button key={c.id} type="button" className="link-button" onClick={() => onSelect(c.id)}>
-                    {c.id}
-                  </button>
-                ))}
-              </p>
-            )}
+            {model.highlights.map((h) => (
+              <div key={h.label}>
+                <span className="summary__links-label">{h.label}:</span>
+                <ul className={h.named ? 'highlight-list highlight-list--named' : 'highlight-list'}>
+                  {h.ids.map((id) => {
+                    const item = byId.get(id)
+                    return (
+                      <li key={id}>
+                        <button type="button" className="link-button" onClick={() => onSelect(id)}>
+                          {item ? (h.named ? `${item.label} ${item.name}` : item.label) : id}
+                        </button>
+                        {h.named && item?.delta ? <span className="delta delta--late"> +{item.delta.toLocaleString('en-GB')}d</span> : null}
+                      </li>
+                    )
+                  })}
+                </ul>
+              </div>
+            ))}
           </div>
         )}
       </div>
@@ -97,8 +79,8 @@ export function ImpactSummary({ diff, onSelect }: Props) {
             Copy summary
           </button>
         </div>
-        <div className="summary__body" id="summary-text">
-          {text.split('\n\n').map((para) => (
+        <div className="summary__body">
+          {model.summary.split('\n\n').map((para) => (
             <p key={para}>{para}</p>
           ))}
         </div>

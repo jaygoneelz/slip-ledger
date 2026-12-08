@@ -3,9 +3,7 @@ import { parseScheduleFile, ScheduleParseError } from '../lib/parse'
 import type { Schedule } from '../lib/types'
 
 interface Props {
-  isDemo: boolean
   onLoad: (baseline: Schedule, update: Schedule) => void
-  onReset: () => void
 }
 
 async function readSchedule(file: File, role: string): Promise<Schedule> {
@@ -17,7 +15,7 @@ async function readSchedule(file: File, role: string): Promise<Schedule> {
   }
 }
 
-export function FileLoader({ isDemo, onLoad, onReset }: Props) {
+export function FileLoader({ onLoad }: Props) {
   const id = useId()
   const [baseline, setBaseline] = useState<File | null>(null)
   const [update, setUpdate] = useState<File | null>(null)
@@ -42,13 +40,8 @@ export function FileLoader({ isDemo, onLoad, onReset }: Props) {
 
   return (
     <div className="loader">
-      {!isDemo && (
-        <button type="button" className="button button--quiet" onClick={onReset}>
-          Back to demo data
-        </button>
-      )}
       <details className="loader__details" open={open} onToggle={(e) => setOpen(e.currentTarget.open)}>
-        <summary className="button">Compare your own files</summary>
+        <summary className="button">Compare your own schedules</summary>
         <form className="loader__form" onSubmit={submit} noValidate>
           <div className="field">
             <label htmlFor={`${id}-baseline`}>Baseline (JSON or CSV)</label>

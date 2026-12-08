@@ -3,6 +3,9 @@ name: Deploy to GitHub Pages
 on:
   push:
     branches: [main]
+  # NYC publishes new reports in January, May and September; a weekly rebuild picks them up.
+  schedule:
+    - cron: '17 6 * * 1'
   workflow_dispatch:
 
 permissions:
@@ -24,6 +27,8 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      - name: Refresh NYC data (falls back to the committed snapshot)
+        run: npm run data:nyc || echo "NYC Open Data unavailable; using committed snapshot"
       - run: npm test
       - run: npm run build
       - uses: actions/upload-pages-artifact@v3
