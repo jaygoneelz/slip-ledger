@@ -113,7 +113,7 @@ export function Gantt({ model, items, selectedId, selectionTick, onSelect }: Pro
   }, [model])
 
   const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
-    const current = selectedId !== null && ids.includes(selectedId) ? selectedId : null
+    const current = selectedId !== null && ids.includes(selectedId) ? selectedId : tabStop
     const next = nextListId(ids, current, e.key)
     if (next === null) {
       if ((e.key === 'Enter' || e.key === ' ') && tabStop) {

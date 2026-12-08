@@ -42,7 +42,8 @@ export function ChangeList({ model, items, filters, onFilters, selectedId, onSel
   }, [selectedId])
 
   const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
-    const next = nextListId(ids, selectedVisible ? selectedId : null, e.key)
+    // Keys only reach this handler from the focused option, which is the tab stop when nothing is selected.
+    const next = nextListId(ids, selectedVisible ? selectedId : tabStop, e.key)
     if (next === null) {
       if ((e.key === 'Enter' || e.key === ' ') && tabStop) {
         e.preventDefault()
