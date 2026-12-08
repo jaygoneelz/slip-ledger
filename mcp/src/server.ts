@@ -38,7 +38,7 @@ function respond(run: () => unknown) {
 const report = z.string().optional().describe('Report id like "202605" or label like "May 2026". Defaults to the latest report and the one before it.')
 const readOnly = { readOnlyHint: true, openWorldHint: false }
 
-const server = new McpServer({ name: 'schedule-review', version: '1.0.0' })
+const server = new McpServer({ name: 'slip-ledger', version: '1.0.0' })
 
 server.registerTool(
   'list_reports',

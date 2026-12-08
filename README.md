@@ -1,8 +1,8 @@
-# Schedule Change Review
+# Slip Ledger
 
 See what moved between two schedule updates, and whether anyone explained why.
 
-**Live:** https://jaygoneelz.github.io/schedule-review/
+**Live:** https://jaygoneelz.github.io/slip-ledger/
 
 ![May 2026 vs January 2026 NYC report: impact summary, change list and Gantt](docs/screenshots/desktop-overview.png)
 
@@ -111,7 +111,7 @@ All tools are read-only and run locally against the bundled snapshot.
 npm install && npm ci --prefix mcp
 npm run mcp:build
 # Claude Code
-claude mcp add schedule-review -- node /absolute/path/to/schedule-review/mcp/dist/server.mjs
+claude mcp add slip-ledger -- node /absolute/path/to/slip-ledger/mcp/dist/server.mjs
 ```
 
 For Claude Desktop, add this to `claude_desktop_config.json`:
@@ -119,7 +119,7 @@ For Claude Desktop, add this to `claude_desktop_config.json`:
 ```json
 {
   "mcpServers": {
-    "schedule-review": { "command": "node", "args": ["/absolute/path/to/schedule-review/mcp/dist/server.mjs"] }
+    "slip-ledger": { "command": "node", "args": ["/absolute/path/to/slip-ledger/mcp/dist/server.mjs"] }
   }
 }
 ```

@@ -94,7 +94,7 @@ export function App() {
       </a>
       <header className="app-header">
         <div className="app-header__title">
-          <h1>Schedule Change Review</h1>
+          <h1>Slip Ledger</h1>
           <p className="app-header__tagline">What moved between two schedule updates, and whether anyone said why.</p>
         </div>
         <FileLoader
@@ -163,7 +163,7 @@ export function App() {
           NYC data: <a href="https://data.cityofnewyork.us/d/95tx-snak">Capital Projects Dashboard schedule history</a> and{' '}
           <a href="https://data.cityofnewyork.us/d/fb86-vt7u">budget and schedule</a>, NYC Open Data, Mayor's Office of Operations. The sample
           contractor programme is fictional. Built by <a href="https://jaygoneelz.github.io">Jay Neelanarayanan</a> ·{' '}
-          <a href="https://github.com/jaygoneelz/schedule-review">Source</a>
+          <a href="https://github.com/jaygoneelz/slip-ledger">Source</a>
         </p>
       </footer>
     </>

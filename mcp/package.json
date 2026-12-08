@@ -1,11 +1,11 @@
 {
-  "name": "schedule-review-mcp",
+  "name": "slip-ledger-mcp",
   "private": true,
   "version": "1.0.0",
   "type": "module",
-  "description": "MCP server that answers schedule questions from the Schedule Change Review engine",
+  "description": "MCP server that answers schedule questions from the Slip Ledger engine",
   "bin": {
-    "schedule-review-mcp": "dist/server.mjs"
+    "slip-ledger-mcp": "dist/server.mjs"
   },
   "scripts": {
     "start": "node dist/server.mjs"
