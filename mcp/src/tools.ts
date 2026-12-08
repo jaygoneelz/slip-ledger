@@ -70,8 +70,13 @@ export function listReports(ds: NycDataset) {
 
 export function compareReports(ds: NycDataset, args: { from?: string; to?: string; agency?: string }) {
   const cmp = window(ds, args.from, args.to)
+  const inAgency = (key: string) => ds.projects.get(key)?.agency.toLowerCase() === args.agency!.toLowerCase()
   const scoped: NycComparison = args.agency
-    ? { ...cmp, changes: cmp.changes.filter((c) => c.project.agency.toLowerCase() === args.agency!.toLowerCase()) }
+    ? {
+        ...cmp,
+        changes: cmp.changes.filter((c) => inAgency(c.key)),
+        projectsAfter: [...(ds.byPeriod.get(cmp.to)?.keys() ?? [])].filter(inAgency).length,
+      }
     : cmp
   if (args.agency && scoped.changes.length === 0 && ![...ds.projects.values()].some((p) => p.agency.toLowerCase() === args.agency!.toLowerCase())) {
     throw new ToolInputError(`Unknown agency "${args.agency}". Known: ${[...new Set([...ds.projects.values()].map((p) => p.agency))].sort().join(', ')}`)
@@ -87,7 +92,7 @@ export function compareReports(ds: NycDataset, args: { from?: string; to?: strin
     agency: args.agency ? agencyName(args.agency.toUpperCase()) : 'All agencies',
     reasonsKnown: cmp.reasonsKnown,
     counts: {
-      projectsInLaterReport: cmp.projectsAfter,
+      projectsInLaterReport: scoped.projectsAfter,
       finishingLater: s.slips.length,
       laterWithNoReason: cmp.reasonsKnown ? s.silent.length : null,
       finishingEarlier: s.earlier.length,

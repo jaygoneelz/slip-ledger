@@ -74,3 +74,12 @@ describe('schedule file tool', () => {
     expect(r.criticalPath).toContain('T08')
   })
 })
+
+describe('agency scope', () => {
+  it('counts only that agency\'s projects', () => {
+    const all = compareReports(ds, { from: '202601', to: '202605' })
+    const ddc = compareReports(ds, { from: '202601', to: '202605', agency: 'DDC' })
+    expect(ddc.counts.projectsInLaterReport).toBeLessThan(all.counts.projectsInLaterReport)
+    expect(ddc.counts.projectsInLaterReport).toBeGreaterThan(0)
+  })
+})

@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs'
+import { readFileSync, statSync } from 'node:fs'
 import { basename, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
@@ -14,6 +14,15 @@ let cached: NycDataset | null = null
 function nyc(): NycDataset {
   cached ??= decodeNyc(JSON.parse(readFileSync(dataPath, 'utf8')) as RawNycFile)
   return cached
+}
+
+const MAX_SCHEDULE_BYTES = 5_000_000
+
+/** The tool accepts any path, so only schedule-shaped files are opened. */
+function readSchedule(path: string): { text: string; name: string } {
+  if (!/\.(json|csv)$/i.test(path)) throw new ToolInputError(`Only .json or .csv schedule files can be compared: ${basename(path)}`)
+  if (statSync(path).size > MAX_SCHEDULE_BYTES) throw new ToolInputError(`${basename(path)} is larger than 5 MB`)
+  return { text: readFileSync(path, 'utf8'), name: basename(path) }
 }
 
 function respond(run: () => unknown) {
@@ -109,10 +118,7 @@ server.registerTool(
   },
   (args) =>
     respond(() =>
-      compareScheduleFiles(
-        { text: readFileSync(args.baselinePath, 'utf8'), name: basename(args.baselinePath) },
-        { text: readFileSync(args.updatePath, 'utf8'), name: basename(args.updatePath) },
-      ),
+      compareScheduleFiles(readSchedule(args.baselinePath), readSchedule(args.updatePath)),
     ),
 )
 

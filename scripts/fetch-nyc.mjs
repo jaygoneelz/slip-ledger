@@ -31,7 +31,10 @@ async function fetchAll(dataset, params) {
   }
 }
 
-const day = (v) => (typeof v === 'string' && v.length >= 10 ? v.slice(0, 10) : null)
+const day = (v) => {
+  const d = typeof v === 'string' ? v.slice(0, 10) : ''
+  return /^\d{4}-\d{2}-\d{2}$/.test(d) && !Number.isNaN(Date.parse(d)) ? d : null
+}
 const num = (v) => (v === undefined || v === null || v === '' ? null : Number(v))
 const phase = (v) => {
   if (!v) return null

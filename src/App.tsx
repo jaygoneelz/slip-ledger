@@ -23,8 +23,9 @@ type NycState = { status: 'loading' } | { status: 'error'; message: string } | {
 
 function useNycData(enabled: boolean, attempt: number): NycState {
   const [state, setState] = useState<NycState>({ status: 'loading' })
+  const loaded = state.status === 'ready'
   useEffect(() => {
-    if (!enabled) return
+    if (!enabled || loaded) return
     let cancelled = false
     setState({ status: 'loading' })
     fetch(`${import.meta.env.BASE_URL}data/nyc.json`)
@@ -37,7 +38,7 @@ function useNycData(enabled: boolean, attempt: number): NycState {
     return () => {
       cancelled = true
     }
-  }, [enabled, attempt])
+  }, [enabled, attempt, loaded])
   return state
 }
 
