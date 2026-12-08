@@ -1,4 +1,4 @@
-import { useId, useState, type FormEvent } from 'react'
+import { useId, useRef, useState, type FormEvent, type KeyboardEvent } from 'react'
 import { parseScheduleFile, ScheduleParseError } from '../lib/parse'
 import type { Schedule } from '../lib/types'
 
@@ -21,6 +21,14 @@ export function FileLoader({ onLoad }: Props) {
   const [update, setUpdate] = useState<File | null>(null)
   const [error, setError] = useState('')
   const [open, setOpen] = useState(false)
+  const summaryRef = useRef<HTMLElement>(null)
+
+  const onKeyDown = (e: KeyboardEvent) => {
+    if (e.key === 'Escape' && open) {
+      setOpen(false)
+      summaryRef.current?.focus()
+    }
+  }
 
   const submit = async (e: FormEvent) => {
     e.preventDefault()
@@ -40,8 +48,8 @@ export function FileLoader({ onLoad }: Props) {
 
   return (
     <div className="loader">
-      <details className="loader__details" open={open} onToggle={(e) => setOpen(e.currentTarget.open)}>
-        <summary className="button">Compare your own schedules</summary>
+      <details className="loader__details" open={open} onToggle={(e) => setOpen(e.currentTarget.open)} onKeyDown={onKeyDown}>
+        <summary className="button" ref={summaryRef}>Compare your own schedules</summary>
         <form className="loader__form" onSubmit={submit} noValidate>
           <div className="field">
             <label htmlFor={`${id}-baseline`}>Baseline (JSON or CSV)</label>

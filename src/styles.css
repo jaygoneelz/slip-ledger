@@ -293,6 +293,8 @@ summary {
 .field input[type='file'] {
   font-size: 13px;
   max-width: 100%;
+  min-height: 32px;
+  padding: 4px 0;
 }
 
 .tag {

@@ -14,14 +14,15 @@ interface Props {
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
 const MARKER_W = 10
 
-function rowLabel(item: ReviewItem, model: ReviewModel): string {
-  const parts = [`${item.label} ${item.name}`]
+/** Extra context for screen readers; the visible text stays part of the accessible name. */
+function rowDescription(item: ReviewItem, model: ReviewModel): string {
+  const parts: string[] = []
   const range = (b: Bar) => (b.start ? `${formatDate(b.start)} to ${formatDate(b.finish)}` : `finishing ${formatDate(b.finish)}`)
   if (item.before) parts.push(`${model.beforeName}: ${range(item.before)}`)
   if (item.after) parts.push(`${model.afterName}: ${range(item.after)}`)
   if (item.after?.critical) parts.push('On critical path')
   parts.push(item.chips.length ? `Changes: ${item.chips.map((c) => c.text).join(', ')}` : 'No change')
-  return parts.join('. ')
+  return `. ${parts.join('. ')}`
 }
 
 export function Gantt({ model, items, selectedId, selectionTick, onSelect }: Props) {
@@ -173,7 +174,6 @@ export function Gantt({ model, items, selectedId, selectionTick, onSelect }: Pro
                       }}
                       role="option"
                       aria-selected={selected}
-                      aria-label={rowLabel(item, model)}
                       tabIndex={item.id === tabStop ? 0 : -1}
                       className={`gantt-row${selected ? ' is-selected' : ''}${item.group ? ' is-changed' : ''}`}
                       onClick={() => onSelect(item.id)}
@@ -181,6 +181,7 @@ export function Gantt({ model, items, selectedId, selectionTick, onSelect }: Pro
                       <div className="gantt-row__label" title={`${item.label} ${item.name}`}>
                         <span className="task-id">{item.label}</span>
                         <span className={`gantt-row__name${item.removed ? ' is-removed' : ''}`}>{item.name}</span>
+                        <span className="visually-hidden">{rowDescription(item, model)}</span>
                       </div>
                       <div className="gantt-row__track">
                         {item.before && (
