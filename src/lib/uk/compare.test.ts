@@ -63,7 +63,7 @@ describe('saysEndDateUnchanged', () => {
   })
 
   it('returns the matched sentence and any date it quotes', () => {
-    expect(endDateClaim(`${UNCHANGED} Other text.`)).toEqual({ sentence: UNCHANGED, quoted: '2027-12-31' })
+    expect(endDateClaim(`${UNCHANGED} Other text.`)).toEqual({ sentence: UNCHANGED, quoted: '2027-12-31', mentionsChange: false })
     expect(endDateClaim("the project's end-date at 25/26-Q4 remains the same date (29/03/30)")?.quoted).toBe('2030-03-29')
     expect(endDateClaim('the project’s end date at Q4 2025/26 remains unchanged at 29 March 2030.')?.quoted).toBe('2030-03-29')
     expect(endDateClaim("the project's end-date at 25/26-Q4 remained the same.")?.quoted).toBeNull()
@@ -155,6 +155,18 @@ describe('compareUkReturns', () => {
     // No date quoted either way: noted on the item, kept out of the headline group.
     expect(byKey['HO_0003_2122-Q1']!.group).toBe('slip')
     expect(byKey['HO_0003_2122-Q1']!.kinds).toContain('saysUnchanged')
+  })
+
+  it('flags a sentence giving last year\'s date even when other sentences mention delays', () => {
+    // Real wording from the 2025-26 MOD returns (Armour MBT 2025, E7 Wedgetail).
+    const armour =
+      "Compared to financial year 24/25-Q4, the programme's end-date at 25/26-Q4 remained the same at 22/05/2031. This is primarily due to the following factors. 1. This forecast date remains subject to confirmation and could be subject to change if anticipated delays in equipment deliveries are encountered."
+    const vague = "Compared to financial year 24/25-Q4, the programme's end-date at 25/26-Q4 remained the same. Delays to testing are being managed."
+    const ds3 = decodeUk(file({ '202403': [], '202503': [row(0, '2031-05-22', null), row(1, '2031-05-22', null)], '202603': [row(0, '2032-10-11', armour), row(1, '2032-10-11', vague)] }))
+    const byKey = Object.fromEntries(compareUkReturns(ds3, '202503', '202603').changes.map((c) => [c.key, c]))
+    expect(byKey['MOD_0001_2122-Q1']!.group).toBe('mismatch')
+    // Without a quoted date, a delay mentioned anywhere still rules the claim out.
+    expect(byKey['DFT_0002_2122-Q1']!.kinds).not.toContain('saysUnchanged')
   })
 
   it('records an end date that is withheld or set', () => {

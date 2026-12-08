@@ -37,17 +37,35 @@ describe('UK review model', () => {
     }
   })
 
-  it('flags exactly the eight hand-checked cases in the 2025-26 return', () => {
-    // Each narrative gives last year's published date while this year's date is later.
-    expect(m.items.filter((i) => i.group === 'mismatch').map((i) => i.id).sort()).toEqual(
-      ['MOD_0055_1112-Q1', 'MOD_0056_2122-Q3', 'MOD_0107_1617-Q1', 'MOD_0112_1718-Q1', 'MOD_0116_1718-Q2', 'MOD_0125_2021-Q4', 'MOD_0137_2122-Q1', 'MOD_0141_2122-Q1'],
-    )
+  it('flags exactly the twelve hand-checked cases in the 2025-26 return', () => {
+    // Each end-date sentence gives last year's published date while this year's date is later.
+    // Found by the detector, then confirmed by searching every later-dated narrative for last year's date in any format.
+    expect(m.items.filter((i) => i.group === 'mismatch').map((i) => i.id).sort()).toEqual([
+      'HO_0373_2425-Q1',
+      'MOD_0055_1112-Q1',
+      'MOD_0056_2122-Q3',
+      'MOD_0104_1617-Q1',
+      'MOD_0107_1617-Q1',
+      'MOD_0112_1718-Q1',
+      'MOD_0115_1718-Q2',
+      'MOD_0116_1718-Q2',
+      'MOD_0120_2021-Q2',
+      'MOD_0125_2021-Q4',
+      'MOD_0137_2122-Q1',
+      'MOD_0141_2122-Q1',
+    ])
     const byPrefix = (p: string) => m.items.find((i) => i.id.startsWith(p))!
     // The reviewer's counter-examples: last year's date column was the odd one out, or the narrative gives the new date.
     expect(byPrefix('BEIS_0014').group).toBe('slip')
     expect(byPrefix('HO_0332').group).toBe('slip')
     // A range with no mid point is a dated slip, not a withheld date.
     expect(byPrefix('DEFRA_0349').kinds).toContain('later')
+  })
+
+  it('finds none in the earlier returns', () => {
+    for (const [from, to] of [['202303', '202403'], ['202403', '202503']] as const) {
+      expect(ukReviewModel(ds, from, to).items.filter((i) => i.group === 'mismatch')).toEqual([])
+    }
   })
 
   it('agrees with a plain recount of later end dates', () => {

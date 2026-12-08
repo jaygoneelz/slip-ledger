@@ -80,14 +80,25 @@ export function quotedDate(text: string): string | null {
   return found.filter((f) => f.date).sort((a, b) => a.at - b.at)[0]?.date ?? null
 }
 
-/** The sentence that says the end date did not change, unless the narrative describes a change anywhere. */
-export function endDateClaim(narrative: string | null): { sentence: string; quoted: string | null } | null {
-  if (!narrative || CHANGED.test(narrative)) return null
-  const sentence = sentences(narrative).find((s) => CLAIM.test(s))
-  return sentence ? { sentence, quoted: quotedDate(sentence) } : null
+export interface EndDateClaim {
+  sentence: string
+  quoted: string | null
+  /** Some other part of the narrative mentions a delay, re-plan or similar. */
+  mentionsChange: boolean
 }
 
-export const saysEndDateUnchanged = (narrative: string | null) => endDateClaim(narrative) !== null
+/** The sentence that says the end date did not change, unless that sentence itself describes a change. */
+export function endDateClaim(narrative: string | null): EndDateClaim | null {
+  if (!narrative) return null
+  const sentence = sentences(narrative).find((s) => CLAIM.test(s) && !CHANGED.test(s))
+  return sentence ? { sentence, quoted: quotedDate(sentence), mentionsChange: CHANGED.test(narrative) } : null
+}
+
+/** A plain "unchanged" claim: no delay or re-plan mentioned anywhere in the narrative. */
+export const saysEndDateUnchanged = (narrative: string | null) => {
+  const c = endDateClaim(narrative)
+  return c !== null && !c.mentionsChange
+}
 
 /** Any date the narrative gives in a sentence about the end date. */
 function narrativeEndDate(narrative: string | null): string | null {
@@ -124,6 +135,8 @@ function mismatchesBetween(ds: UkDataset, key: string, from: string, to: string)
     if (delta < MISMATCH_MIN_DAYS || daysBetween(ceiling, s.end) <= 0) continue
 
     const quotesOldDate = claim.quoted !== null && near(claim.quoted, before)
+    // A sentence giving last year's date stands on its own; a vaguer claim needs a narrative that mentions no change at all.
+    if (!quotesOldDate && claim.mentionsChange) continue
     // A quote of the new date, or last year's narrative already giving it, points at last year's date column instead.
     const columnSuspect = claim.quoted !== null ? !quotesOldDate : (() => {
       const said = narrativeEndDate(prev.snapshot.narrative)

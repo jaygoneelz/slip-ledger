@@ -24,11 +24,11 @@ The city publishes all of this as one row per project per report. To answer "wha
 **The UK version.** Every March, each UK department files a return for its largest projects: an end date, plus a sentence on whether that date changed. In the 2025-26 return, compared with 2024-25:
 
 - **65 of 189 projects** have a later end date. The median move is **467 days**.
-- For **8 of them**, all Ministry of Defence programmes, the department's narrative says the end date did not change and still gives last year's date. Land ISTAR's narrative says its end date "remained the same at 31/12/2027"; the date published beside it is 2 May 2033.
+- For **12 of them** (11 Ministry of Defence programmes and one Home Office project), the department's narrative says the end date did not change and still gives last year's date. Land ISTAR's narrative says its end date "remained the same at 31/12/2027"; the date published beside it is 2 May 2033.
 
 ![2025-26 UK return: Land ISTAR's narrative gives 31/12/2027 while the published end date is 2 May 2033](docs/screenshots/desktop-uk-mismatch.png)
 
-I read all eight narratives against both dates. The detector and its guards are in [ADR-0006](docs/adr/0006-uk-major-projects-as-second-source.md).
+I read all twelve narratives against both dates, then searched every later-dated narrative for last year's date in any format to make sure none were missed. The earlier returns have no such cases. The detector and its guards are in [ADR-0006](docs/adr/0006-uk-major-projects-as-second-source.md).
 
 ## Who it's for
 
@@ -156,9 +156,9 @@ For Claude Desktop, add this to `claude_desktop_config.json`:
 
 I used Claude as a coding agent. I gave it a written spec (features, stack limits, "ask before adding dependencies or pushing", code-style rules) and asked for evidence at each step:
 
-- **Checked every UK flag by hand, then had it reviewed.** The first version of the UK detector flagged 11 projects. Reading them showed one had published a date range the year before, with the new date inside it. An independent review pass then showed two more where last year's date column, not the narrative, was the odd one out, and that "remains changed" would have matched. I narrowed the headline to narratives that give last year's date, and turned the real sentences into tests.
+- **Checked every UK flag by hand, then had it reviewed.** The first version of the UK detector flagged 11 projects. Reading them showed one had published a date range the year before, with the new date inside it. An independent review pass then showed two more where last year's date column, not the narrative, was the odd one out, and that "remains changed" would have matched. I narrowed the headline to narratives that give last year's date, and turned the real sentences into tests. A last fact-check, searching the raw files for last year's date in any format, found four the detector had skipped because the narrative mentioned a delay elsewhere, or wrote the date as "29 March 2030". A sentence that gives last year's date is now judged on its own.
 - **Checked data claims.** Before choosing NYC, the agent compared it with the UK major-projects data, MTA milestone schedules and city capital-improvement datasets, then queried the live API to confirm the volumes. Profiling the real data exposed the 2024 reason-field cut-off. That corrected an earlier headline figure and became design decision 1.
-- **Tests as the contract.** 114 Vitest tests cover parsing, shareable links, diff, critical path, the NYC and UK comparisons and their summaries, and every MCP tool, including the published-variance check above. A smoke script also drives the MCP server through the SDK's own client.
+- **Tests as the contract.** 117 Vitest tests cover parsing, shareable links, diff, critical path, the NYC and UK comparisons and their summaries, and every MCP tool, including the published-variance check above. A smoke script also drives the MCP server through the SDK's own client.
 - **Browser checks.** Scripted Playwright runs at 1440px and 375px covered keyboard navigation in both lists, filters, period switching, all three data sources, file upload with good and bad CSVs, Copy, and console errors.
 - **Accessibility and colour checked by tools.** An axe-core scan reports no WCAG 2.1 AA violations, and I ran every text and UI colour pair through the WCAG contrast formula. Those checks led to a darker input border, row labels that keep their visible text, and a validated phase palette.
 
