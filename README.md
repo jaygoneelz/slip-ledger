@@ -85,6 +85,8 @@ NYC publishes actual dates for design, procurement and construction, plus a fore
 The tools call the same tested functions as the web app, and each result names its dataset and snapshot date. If the data can't answer a question, the tool says why. Ask for "slips with no reason" in 2023 and it explains that NYC hadn't started collecting reasons.
 *Trade-off:* the tools are fixed queries (compare, find, search, history), so some questions take two calls. In return, you can trace every figure the assistant quotes to tested code.
 
+Longer write-ups of these and the data-source choice live in [docs/adr](docs/adr/).
+
 ## Ask Claude (MCP server)
 
 `mcp/` holds a local [Model Context Protocol](https://modelcontextprotocol.io) server built on the official SDK. Connect it to Claude Desktop, Claude Code or any MCP client and ask things like:
@@ -141,6 +143,12 @@ I used Claude as a coding agent. I gave it a written spec (features, stack limit
 - **Accessibility and colour checked by tools.** An axe-core scan reports no WCAG 2.1 AA violations, and I ran every text and UI colour pair through the WCAG contrast formula. Those checks led to a darker input border, row labels that keep their visible text, and a validated phase palette.
 
 [TODO: Jay: add one or two sentences in your own words about a decision you made or overrode while reviewing.]
+
+## Known limitations
+
+- Task-level critical path uses calendar days and finish-to-start links only ([ADR-0004](docs/adr/0004-date-based-critical-path.md)).
+- The Gantt renders every row; it is fine at NYC's ~1,100 changes per comparison but would need windowing for tens of thousands.
+- Browser checks (keyboard, layouts, uploads) were scripted with Playwright outside the repo; there are no component tests in CI yet.
 
 ## Data
 
