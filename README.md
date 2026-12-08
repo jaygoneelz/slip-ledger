@@ -10,9 +10,9 @@ The app runs on **real public data**: New York City's [Capital Projects Dashboar
 
 ## The problem
 
-Three times a year, every NYC agency re-forecasts when each of its capital projects will finish. That covers more than 2,000 libraries, firehouses, sewers, parks and schools. Each time a forecast completion date moves, the agency is meant to record a reason.
+Three times a year, every NYC agency re-forecasts when each of its capital projects will finish. That covers more than 2,000 libraries, firehouses, sewers, parks and schools. When a forecast completion date moves, the agency should record a reason.
 
-The city publishes all of this, but only as one row per project per report. To answer "what changed since last time, and was it explained?" you have to line up two reports, project by project. That's what this app does.
+The city publishes all of this as one row per project per report. To answer "what changed since last time, and did anyone explain it?" you would line up two reports project by project. This app does that for you.
 
 **What it found.** In the May 2026 report, compared with January 2026:
 
@@ -27,7 +27,7 @@ The city publishes all of this, but only as one row per project per report. To a
 - **Journalists and residents** following a specific project, who want its whole forecast history in one place.
 - **Planners and project managers** comparing two versions of their own programme. Load your files, and the same review works at task level with critical path.
 
-The general job is the same as on any construction project: when the update lands, see the real changes first, separate causes from knock-on effects, and catch dates that moved quietly.
+Any construction project has the same job each month: when the update lands, find the real changes, separate causes from knock-on effects, and catch dates that moved without a note.
 
 ## What it does
 
@@ -46,27 +46,44 @@ The general job is the same as on any construction project: when the update land
 
 ![Sample programme: steel fabrication drives an 11-day finish slip](docs/screenshots/desktop-sample-critical-path.png)
 
+## How it fits together
+
+```mermaid
+flowchart LR
+  NYC[NYC Open Data] -->|fetch-nyc.mjs, weekly| Snap[public/data/nyc.json]
+  Snap --> NycCmp[nyc/compare.ts]
+  Files[Sample or your JSON/CSV] --> Diff[diff.ts + criticalPath.ts]
+  NycCmp --> NycAd[NYC adapter]
+  Diff --> TaskAd[task adapter]
+  NycAd --> Model[ReviewModel]
+  TaskAd --> Model
+  Model --> UI[React UI]
+  NycCmp --> MCP[MCP tools]
+  Diff --> MCP
+```
+
 ## Design decisions and trade-offs
 
-**1. Only call a slip "unexplained" when reasons were actually being collected.**
-NYC added the reason field in the January 2024 report. A first version of the logic counted 2023 slips as unexplained and overstated the problem. Now a window only reports missing reasons if every report in it collected them. Otherwise those slips go to a separate *reasons not yet recorded* group, and the summary says why.
-*Trade-off:* comparisons that reach back before 2024 lose the explained/unexplained split. Being right mattered more than a bigger number.
+**1. Call a slip "unexplained" only when agencies were collecting reasons.**
+NYC added the reason field in the January 2024 report. My first version counted 2023 slips as unexplained and overstated the problem. The app now reports missing reasons for a window only if every report in it collected them. Otherwise those slips go to a separate *before reasons were recorded* group, and the summary says why.
+*Trade-off:* comparisons that reach back before 2024 lose the explained/unexplained split. I chose an accurate smaller figure over a misleading larger one.
 
 **2. One review model, two adapters.**
-The NYC comparison and the task-schedule diff are different problems: portfolio vs programme, reasons vs predecessors. They don't share logic. Each one has an adapter that produces the same `ReviewModel` (items, groups, bars, detail rows, summary), and every component renders only that model.
+The NYC comparison and the task-schedule diff are different problems: portfolio vs programme, reasons vs predecessors. They share no logic. Each has an adapter that produces the same `ReviewModel` (items, groups, bars, detail rows, summary), and every component renders only that model.
 *Trade-off:* the adapters carry some presentation decisions, such as which chips to show and how each table row is labelled. In return, the UI has no `if (source === …)` branches, and a third data source would mean writing one adapter, not a new screen.
 
-**3. Ship a snapshot and refresh it at build time, rather than calling the API from the browser.**
+**3. Ship a snapshot and refresh it at build time.**
 `scripts/fetch-nyc.mjs` pulls both datasets and joins them per project and report. It writes a compact 680 KB (gzipped) snapshot. GitHub Actions re-runs it weekly and falls back to the committed snapshot if NYC Open Data is down.
-*Trade-off:* data can be up to a week behind NYC. NYC only publishes three times a year, so that costs nothing, and the page loads instantly and never depends on a third-party API being up.
+The alternative, calling NYC's API from the browser, would tie every page load to a third-party service.
+*Trade-off:* the site can lag NYC by up to a week. NYC publishes three times a year, so the lag costs nothing, and the page loads without waiting on another server.
 
-**4. Phases drawn as segments of one bar, not separate rows.**
-NYC publishes actual dates for design, procurement and construction, plus a forecast end for the current phase only. One bar per project, split into phases, keeps 700+ projects readable. Any stretch with no phase dates is drawn pale and labelled in the legend, so the chart never makes up a phase split.
-*Trade-off:* adjacent phase colours are close in contrast. White seams between segments separate them, and the details table gives every phase date as text.
+**4. Draw phases as segments of one bar.**
+NYC publishes actual dates for design, procurement and construction, plus a forecast end for the current phase only. One bar per project, split into phases, keeps 700+ projects readable. I draw any stretch without phase dates in a neutral fill and label it in the legend, so the chart doesn't invent a phase split.
+*Trade-off:* the three phase colours form one blue ramp (checked with a palette validator), so they sit close together. White seams separate the segments, and the details table gives every phase date as text.
 
-**5. The AI explains; the engine calculates.**
-The MCP tools return numbers computed by the same tested functions the web app uses, and each result carries its source. When a question can't be answered honestly, the tool returns an error that says why rather than a number for the model to make sense of. For example, asking for "slips with no reason" in 2023, before reasons were collected, gets an error.
-*Trade-off:* the tools are fixed queries (compare, find, search, history), not free-form SQL. Some questions take two calls. In return, every figure the assistant quotes can be traced to code with tests.
+**5. The MCP tools return computed figures with their source.**
+The tools call the same tested functions as the web app, and each result names its dataset and snapshot date. If the data can't answer a question, the tool says why. Ask for "slips with no reason" in 2023 and it explains that NYC hadn't started collecting reasons.
+*Trade-off:* the tools are fixed queries (compare, find, search, history), so some questions take two calls. In return, you can trace every figure the assistant quotes to tested code.
 
 ## Ask Claude (MCP server)
 
@@ -107,7 +124,7 @@ For Claude Desktop, add this to `claude_desktop_config.json`:
 
 `node mcp/scripts/smoke.mjs <baseline> <update>` starts the server through a real MCP client and calls every tool once.
 
-[TODO: Jay — add a screenshot or short GIF of asking Claude one of the questions above.]
+[TODO: Jay: add a screenshot or short GIF of asking Claude one of the questions above.]
 
 ## Checked against the source
 
@@ -116,14 +133,14 @@ For Claude Desktop, add this to `claude_desktop_config.json`:
 
 ## How I used AI coding agents, and how I checked their output
 
-I used Claude as a coding agent. I gave it a written spec (features, stack limits, "ask before adding dependencies or pushing", code-style rules) and required evidence at each step rather than claims:
+I used Claude as a coding agent. I gave it a written spec (features, stack limits, "ask before adding dependencies or pushing", code-style rules) and asked for evidence at each step:
 
-- **Data claims were verified, not taken on trust.** Before choosing NYC, the agent compared it against the UK major-projects data, MTA milestone schedules and city capital-improvement datasets, then queried the live API to confirm the volumes. Profiling the real data exposed the 2024 reason-field cut-off. That corrected an earlier headline figure and became design decision 1.
-- **Tests as the contract.** 57 Vitest tests cover parsing, diff, critical path, the NYC comparison and its summary, and every MCP tool, including the published-variance check above. The MCP server was also exercised end to end through the SDK's own client.
+- **Checked data claims.** Before choosing NYC, the agent compared it with the UK major-projects data, MTA milestone schedules and city capital-improvement datasets, then queried the live API to confirm the volumes. Profiling the real data exposed the 2024 reason-field cut-off. That corrected an earlier headline figure and became design decision 1.
+- **Tests as the contract.** 58 Vitest tests cover parsing, diff, critical path, the NYC comparison and its summary, and every MCP tool, including the published-variance check above. A smoke script also drives the MCP server through the SDK's own client.
 - **Browser checks.** Scripted Playwright runs at 1440px and 375px covered keyboard navigation in both lists, filters, period switching, all three data sources, file upload with good and bad CSVs, Copy, and console errors.
-- **Contrast checked numerically.** Every text and UI colour pair was run through the WCAG formula. One input border was darkened, and seams were added between phase segments.
+- **Accessibility and colour checked by tools.** An axe-core scan reports no WCAG 2.1 AA violations, and I ran every text and UI colour pair through the WCAG contrast formula. Those checks led to a darker input border, row labels that keep their visible text, and a validated phase palette.
 
-[TODO: Jay — add one or two sentences in your own words about a decision you made or overrode while reviewing.]
+[TODO: Jay: add one or two sentences in your own words about a decision you made or overrode while reviewing.]
 
 ## Data
 
@@ -131,7 +148,7 @@ I used Claude as a coding agent. I gave it a written spec (features, stack limit
 - [Capital Projects Dashboard – Citywide Schedule History and Variance](https://data.cityofnewyork.us/d/95tx-snak) (forecast and actual completion per project per report, with variance and reason)
 - [Capital Projects Dashboard – Citywide Budget and Schedule](https://data.cityofnewyork.us/d/fb86-vt7u) (phase dates and budgets, summed across a project's budget lines)
 
-Project names and descriptions appear exactly as the agencies publish them.
+Project names and descriptions appear as the agencies publish them, capitals included.
 
 **Sample programme (fictional):** `src/data/*.json`, generated by `scripts/generate-demo.mjs`. All project, task and company names are made up.
 
@@ -142,7 +159,7 @@ id,name,start,finish,duration,predecessors,owner,percentComplete,note
 T04,Piling,2027-03-29,2027-04-17,20,T02;T03;T41,Deepcore Piling,100,
 ```
 
-Dates are `YYYY-MM-DD` and inclusive. Predecessors are finish-to-start, separated by `;`. Files are parsed in the browser and never uploaded.
+Dates are `YYYY-MM-DD` and inclusive. Predecessors are finish-to-start, separated by `;`. Your browser parses the files; nothing is uploaded.
 
 ## Run it
 
