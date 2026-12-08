@@ -96,7 +96,9 @@ export function Gantt({ model, items, selectedId, selectionTick, onSelect }: Pro
         nextLeft = span + 80 > visibleWidth ? Math.max(0, barEnd + 80 - visibleWidth) : Math.max(0, barStart - (visibleWidth - span) / 2)
       }
     }
-    const smooth = !window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    // Long jumps (e.g. opening a shared link deep in the list) go straight there.
+    const far = Math.abs(nextTop - viewport.scrollTop) > 1500
+    const smooth = !far && !window.matchMedia('(prefers-reduced-motion: reduce)').matches
     viewport.scrollTo({ top: nextTop, left: nextLeft, behavior: smooth ? 'smooth' : 'auto' })
     // selectionTick re-runs this when the same item is chosen again.
   }, [selectedId, selectionTick])

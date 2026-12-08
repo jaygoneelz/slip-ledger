@@ -1351,3 +1351,10 @@ summary {
 .gantt-bar--baseline.is-marker {
   background: var(--surface);
 }
+
+.details__share {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  font-size: 13px;
+}

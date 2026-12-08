@@ -36,6 +36,7 @@ Any construction project has the same job each month: when the update lands, fin
 - **Gantt.** Bars from the earlier report appear dashed behind the later ones, and the later bar is split into design, procurement and construction phases. Selecting a project scrolls to it and highlights it.
 - **Details panel.** Shows before and after values, the recorded reasons, and the project's **forecast history across every report**, so you can see whether a project slips repeatedly.
 - **Impact summary.** A plain-English paragraph you can copy into a briefing. It is generated from the data, with no AI calls.
+- **Shareable links.** The address bar always holds the current view, so a link like [`?from=202601&to=202605&item=DDC-4180`](https://jaygoneelz.github.io/slip-ledger/?from=202601&to=202605&item=DDC-4180) opens that comparison with that project selected. Each details panel has a *Copy link* button.
 - **Task-level mode** for the sample programme or your own JSON/CSV files: start/finish/duration/predecessor changes, critical path before and after, finish drivers, affected successors.
 - **Accessible:** keyboard navigation for the list and the Gantt, visible focus, WCAG AA contrast, layouts for 375px and 1440px.
 - **Ask Claude about it.** An [MCP server](#ask-claude-mcp-server) exposes the same comparison engine as tools, so an AI assistant answers from computed numbers instead of guessing.
@@ -138,7 +139,7 @@ For Claude Desktop, add this to `claude_desktop_config.json`:
 I used Claude as a coding agent. I gave it a written spec (features, stack limits, "ask before adding dependencies or pushing", code-style rules) and asked for evidence at each step:
 
 - **Checked data claims.** Before choosing NYC, the agent compared it with the UK major-projects data, MTA milestone schedules and city capital-improvement datasets, then queried the live API to confirm the volumes. Profiling the real data exposed the 2024 reason-field cut-off. That corrected an earlier headline figure and became design decision 1.
-- **Tests as the contract.** 83 Vitest tests cover parsing, diff, critical path, the NYC comparison and its summary, and every MCP tool, including the published-variance check above. A smoke script also drives the MCP server through the SDK's own client.
+- **Tests as the contract.** 87 Vitest tests cover parsing, shareable links, diff, critical path, the NYC comparison and its summary, and every MCP tool, including the published-variance check above. A smoke script also drives the MCP server through the SDK's own client.
 - **Browser checks.** Scripted Playwright runs at 1440px and 375px covered keyboard navigation in both lists, filters, period switching, all three data sources, file upload with good and bad CSVs, Copy, and console errors.
 - **Accessibility and colour checked by tools.** An axe-core scan reports no WCAG 2.1 AA violations, and I ran every text and UI colour pair through the WCAG contrast formula. Those checks led to a darker input border, row labels that keep their visible text, and a validated phase palette.
 

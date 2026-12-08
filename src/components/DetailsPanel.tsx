@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { formatDate, formatDelta } from '../lib/dates'
 import type { ReviewModel } from '../lib/review'
 
@@ -6,13 +6,26 @@ interface Props {
   model: ReviewModel
   selectedId: string | null
   onSelect: (id: string) => void
+  /** False for uploaded files, which can't be reopened from a link. */
+  shareable: boolean
 }
 
 const Muted = ({ text = '—' }: { text?: string }) => <span className="muted">{text}</span>
 
-export function DetailsPanel({ model, selectedId, onSelect }: Props) {
+export function DetailsPanel({ model, selectedId, onSelect, shareable }: Props) {
   const scrollRef = useRef<HTMLDivElement>(null)
   const byId = useMemo(() => new Map(model.items.map((i) => [i.id, i])), [model])
+  const [copied, setCopied] = useState('')
+
+  const copyLink = async () => {
+    try {
+      await navigator.clipboard.writeText(window.location.href)
+      setCopied('Link copied')
+    } catch {
+      setCopied('Copy the address bar to share this view')
+    }
+    window.setTimeout(() => setCopied(''), 3000)
+  }
 
   useEffect(() => {
     scrollRef.current?.scrollTo({ top: 0 })
@@ -36,6 +49,16 @@ export function DetailsPanel({ model, selectedId, onSelect }: Props) {
             <span className="task-id">{item.label}</span> {item.name}
           </h2>
           <p className="details__owner">{item.meta.join(' · ')}</p>
+          {shareable && (
+            <p className="details__share">
+              <button type="button" className="link-button" onClick={copyLink}>
+                Copy link to this {model.itemNoun}
+              </button>
+              <span className="summary__status" role="status" aria-live="polite">
+                {copied}
+              </span>
+            </p>
+          )}
           <div className="chips">
             {item.headerChips.map((chip) => (
               <span key={chip.text} className={`chip chip--${chip.tone}`}>

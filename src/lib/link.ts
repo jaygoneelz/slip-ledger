@@ -1,0 +1,41 @@
+/** The part of the app state that a shared link carries. Uploaded files can't be shared. */
+export interface LinkState {
+  source: 'nyc' | 'sample'
+  from?: string
+  to?: string
+  item?: string
+}
+
+const PERIOD = /^\d{6}$/
+
+export function readLink(search: string): LinkState {
+  const q = new URLSearchParams(search)
+  const source = q.get('data') === 'sample' ? 'sample' : 'nyc'
+  const from = q.get('from') ?? undefined
+  const to = q.get('to') ?? undefined
+  const item = q.get('item')?.trim() || undefined
+  return {
+    source,
+    ...(source === 'nyc' && from && PERIOD.test(from) ? { from } : {}),
+    ...(source === 'nyc' && to && PERIOD.test(to) ? { to } : {}),
+    ...(item ? { item } : {}),
+  }
+}
+
+export function writeLink(state: LinkState): string {
+  const q = new URLSearchParams()
+  if (state.source === 'sample') q.set('data', 'sample')
+  if (state.source === 'nyc' && state.from) q.set('from', state.from)
+  if (state.source === 'nyc' && state.to) q.set('to', state.to)
+  if (state.item) q.set('item', state.item)
+  const s = q.toString()
+  return s ? `?${s}` : ''
+}
+
+/** Uses the requested reports when both exist and are in order, otherwise the latest pair. */
+export function resolvePeriods(periods: string[], from?: string, to?: string): { from: string; to: string } {
+  const latest = { from: periods[periods.length - 2]!, to: periods[periods.length - 1]! }
+  if (from && to && from < to && periods.includes(from) && periods.includes(to)) return { from, to }
+  if (to && periods.includes(to) && periods.indexOf(to) > 0) return { from: periods[periods.indexOf(to) - 1]!, to }
+  return latest
+}

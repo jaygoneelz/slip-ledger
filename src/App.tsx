@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { ChangeList } from './components/ChangeList'
 import { DetailsPanel } from './components/DetailsPanel'
 import { ErrorBoundary } from './components/ErrorBoundary'
@@ -10,6 +10,7 @@ import baselineJson from './data/baseline.json'
 import updateJson from './data/update.json'
 import { diffSchedules } from './lib/diff'
 import { ganttItems, listItems, NO_FILTERS, type Filters } from './lib/filter'
+import { readLink, resolvePeriods, writeLink } from './lib/link'
 import { decodeNyc, type NycDataset, type RawNycFile } from './lib/nyc/data'
 import { nycReviewModel } from './lib/nyc/review'
 import type { ReviewModel } from './lib/review'
@@ -44,7 +45,10 @@ function useNycData(enabled: boolean, attempt: number): NycState {
 }
 
 export function App() {
-  const [source, setSource] = useState<SourceId>('nyc')
+  const initial = useMemo(() => readLink(window.location.search), [])
+  // The item a shared link asked for, selected once its comparison has been built.
+  const pendingItem = useRef(initial.item ?? null)
+  const [source, setSource] = useState<SourceId>(initial.source)
   const [files, setFiles] = useState<{ baseline: Schedule; update: Schedule } | null>(null)
   const [attempt, setAttempt] = useState(0)
   const nyc = useNycData(source === 'nyc', attempt)
@@ -56,10 +60,9 @@ export function App() {
 
   useEffect(() => {
     if (nyc.status === 'ready' && !periods) {
-      const p = nyc.data.periods
-      setPeriods({ from: p[p.length - 2]!, to: p[p.length - 1]! })
+      setPeriods(resolvePeriods(nyc.data.periods, initial.from, initial.to))
     }
-  }, [nyc, periods])
+  }, [nyc, periods, initial])
 
   const built = useMemo((): { model: ReviewModel | null; error: Error | null } => {
     try {
@@ -76,8 +79,27 @@ export function App() {
 
   useEffect(() => {
     setFilters(NO_FILTERS)
+    const wanted = pendingItem.current
+    if (model && wanted) {
+      pendingItem.current = null
+      if (model.items.some((i) => i.id === wanted)) {
+        setSelectedId(wanted)
+        setSelectionTick((n) => n + 1)
+        return
+      }
+    }
     setSelectedId(null)
   }, [model])
+
+  // Keep the address bar in step so any view can be shared by copying the URL.
+  useEffect(() => {
+    if (!model) return
+    const link =
+      source === 'files'
+        ? ''
+        : writeLink({ source, from: periods?.from, to: periods?.to, item: selectedId ?? undefined })
+    window.history.replaceState(null, '', `${window.location.pathname}${link}`)
+  }, [model, source, periods, selectedId])
 
   const listed = useMemo(() => (model ? listItems(model, filters) : []), [model, filters])
   const charted = useMemo(() => (model ? ganttItems(model, filters, listed) : []), [model, filters, listed])
@@ -152,7 +174,7 @@ export function App() {
             <div className="workspace">
               <ChangeList model={model} items={listed} filters={filters} onFilters={setFilters} selectedId={selectedId} onSelect={select} />
               <Gantt model={model} items={charted} selectedId={selectedId} selectionTick={selectionTick} onSelect={select} />
-              <DetailsPanel model={model} selectedId={selectedId} onSelect={select} />
+              <DetailsPanel model={model} selectedId={selectedId} onSelect={select} shareable={source !== 'files'} />
             </div>
           </ErrorBoundary>
         )}
