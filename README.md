@@ -23,7 +23,7 @@ The city publishes all of this as one row per project per report. To answer "wha
 
 **The UK version.** Every March, each UK department files a return for its largest projects: an end date, plus a sentence on whether that date changed. In the 2025-26 return, compared with 2024-25:
 
-- **65 of 187 projects** have a later end date. The median move is **467 days**.
+- **65 of 189 projects** have a later end date. The median move is **467 days**.
 - For **8 of them**, all Ministry of Defence programmes, the department's narrative says the end date did not change and still gives last year's date. Land ISTAR's narrative says its end date "remained the same at 31/12/2027"; the date published beside it is 2 May 2033.
 
 ![2025-26 UK return: Land ISTAR's narrative gives 31/12/2027 while the published end date is 2 May 2033](docs/screenshots/desktop-uk-mismatch.png)

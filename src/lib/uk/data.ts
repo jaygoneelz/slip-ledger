@@ -83,10 +83,10 @@ export function ukPeriodLabel(period: string): string {
   return `${year - 1}-${String(year).slice(2)} return`
 }
 
-/** "MOD_0461_2122-Q3" → "MOD 0461" */
+/** "MOD_0461_2122-Q3" → "MOD 0461". Projects published without an id get "DEFRA (no id)". */
 export function ukProjectLabel(p: UkProject): string {
   const num = p.key.split('_')[1]
-  return num ? `${p.dept} ${num}` : p.key
+  return num ? `${p.dept} ${num}` : `${p.dept} (no id)`
 }
 
 const DEPT_NAMES: Record<string, string> = {

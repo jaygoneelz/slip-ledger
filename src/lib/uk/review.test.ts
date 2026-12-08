@@ -11,6 +11,7 @@ describe('UK labels', () => {
   it('names returns by financial year and projects by department and number', () => {
     expect(ukPeriodLabel('202603')).toBe('2025-26 return')
     expect(ukProjectLabel({ key: 'MOD_0461_2122-Q3', dept: 'MOD', name: '', category: null, description: null })).toBe('MOD 0461')
+    expect(ukProjectLabel({ key: 'DFE__childrens-homes', dept: 'DFE', name: '', category: null, description: null })).toBe('DFE (no id)')
   })
 })
 
@@ -80,6 +81,12 @@ describe('UK snapshot integrity', () => {
         expect(row[2] !== null || row[3] !== null).toBe(true)
       }
     }
+  })
+
+  it('keeps every published row, including projects published without an id', () => {
+    // 2025-26: 189 rows, two of them (DEFRA flood programme, DFE children's homes) with a blank id.
+    expect(raw.snapshots['202603']!.length).toBe(189)
+    expect(raw.projects.filter(([id]) => id.includes('__')).map(([, dept]) => dept).sort()).toEqual(['DEFRA', 'DFE'])
   })
 
   it('has one row per project per return', () => {

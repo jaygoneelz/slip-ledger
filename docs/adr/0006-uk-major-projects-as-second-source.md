@@ -35,9 +35,10 @@ A regular-expression check is blunt, but anyone can read the narrative and the t
 
 ## Consequences
 
-- The 2025-26 return compared with 2024-25: 65 of 187 projects have a later end date, and for 8 of them (all Ministry of Defence) the narrative still gives last year's date. I read all 8, and a test pins that exact set.
+- The 2025-26 return compared with 2024-25: 65 of 189 projects have a later end date, and for 8 of them (all Ministry of Defence) the narrative still gives last year's date. I read all 8, and a test pins that exact set.
 - An independent review of the first version found that 3 of its 11 flags would not survive a reply from the department; guard 5 and the stricter claim pattern came from that.
 - The data loader, period picker, shareable links and MCP server now serve two dated sources.
+- Two 2025-26 rows (a DEFRA flood programme and DFE children's homes, both new that year) have a blank project id. The fetch script keys them by department and name instead of dropping them; a test checks all 189 rows are kept.
 - Before 2025 each department published its own file, so the fetch script reads 42 CSVs and fails rather than writing a partial snapshot.
 - The 2025-26 return reports costs in 2024/25 real prices, so the app shows whole-life cost per return but does not compute a cost change.
 - From April 2026 the portfolio shrank to about 80 projects; future returns will cover fewer projects.

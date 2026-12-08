@@ -149,12 +149,14 @@ for (const { period, pages } of RETURNS) {
       const [header, ...body] = parseCsv(await get(url, 'text'))
       const col = columnIndex(header)
       for (const r of body) {
-        const id = text(r[col.id])
+        const name = text(r[col.name])
+        // A few new projects are published without an id; key them by department and name so they aren't dropped.
+        const id = text(r[col.id]) ?? (name ? `${dept(r[col.dept])}__${name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')}` : null)
         if (!id) continue
         rows.set(id, {
           id,
           dept: dept(r[col.dept]) || dept(id.split('_')[0]),
-          name: text(r[col.name]) ?? id,
+          name: name ?? id,
           category: text(r[col.category]),
           description: text(r[col.description]),
           start: day(r[col.start]),
