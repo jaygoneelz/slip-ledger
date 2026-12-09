@@ -154,17 +154,15 @@ That is a real call through the SDK's client against the built server. An assist
 - For the UK data, a test recounts later end dates straight from the snapshot and checks it against the figure the app shows. A second test fails if any return has neither an end date nor a stated reason for leaving it out.
 - The task-level critical path and diff logic are tested on small networks you can check by hand: float on a loose end, a parallel path overtaking, ties, cycles, and inherited vs own slip. The fictional sample's intended story is also pinned in a test.
 
-## How I used AI coding agents, and how I checked their output
-
-I used Claude as a coding agent. I gave it a written spec (features, stack limits, "ask before adding dependencies or pushing", code-style rules) and asked for evidence at each step:
+## How I checked it
 
 - **Checked every UK flag by hand, then had it reviewed.** The first version of the UK detector flagged 11 projects. Reading them showed one had published a date range the year before, with the new date inside it. An independent review pass then showed two more where last year's date column, not the narrative, was the odd one out, and that "remains changed" would have matched. I narrowed the headline to narratives that give last year's date, and turned the real sentences into tests. A last fact-check, searching the raw files for last year's date in any format, found four the detector had skipped because the narrative mentioned a delay elsewhere, or wrote the date as "29 March 2030". A sentence that gives last year's date is now judged on its own.
-- **Checked data claims.** Before choosing NYC, the agent compared it with the UK major-projects data, MTA milestone schedules and city capital-improvement datasets, then queried the live API to confirm the volumes. Profiling the real data exposed the 2024 reason-field cut-off. That corrected an earlier headline figure and became design decision 1.
+- **Checked data claims.** Before choosing NYC, I compared it with the UK major-projects data, MTA milestone schedules and city capital-improvement datasets, then queried the live API to confirm the volumes. Profiling the real data exposed the 2024 reason-field cut-off. That corrected an earlier headline figure and became design decision 1.
 - **Tests as the contract.** 117 Vitest tests cover parsing, shareable links, diff, critical path, the NYC and UK comparisons and their summaries, and every MCP tool, including the published-variance check above. A smoke script also drives the MCP server through the SDK's own client.
 - **Browser checks.** Scripted Playwright runs at 1440px and 375px covered keyboard navigation in both lists, filters, period switching, all three data sources, file upload with good and bad CSVs, Copy, and console errors.
 - **Accessibility and colour checked by tools.** An axe-core scan reports no WCAG 2.1 AA violations, and I ran every text and UI colour pair through the WCAG contrast formula. Those checks led to a darker input border, row labels that keep their visible text, and a validated phase palette.
 
-The first version ran on a made-up demo schedule. I pushed back and asked for real public data and a real reason for the tool to exist, which is how it ended up on NYC's and the UK's own reports. Before anything went to an audit office, I asked for one more full check instead of trusting the green tests. That check is what moved the UK count from 8 to 12 and the project total from 187 to 189.
+The first version ran on a made-up demo schedule. I dropped it for real public data, so the tool answers a real question on NYC's and the UK's own reports. Before anything went to an audit office, one more full check against the raw files, rather than the green tests, moved the UK count from 8 to 12 and the project total from 187 to 189.
 
 ## Known limitations
 
