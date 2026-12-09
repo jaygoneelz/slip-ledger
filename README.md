@@ -144,7 +144,9 @@ For Claude Desktop, add this to `claude_desktop_config.json`:
 
 `node mcp/scripts/smoke.mjs <baseline> <update>` starts the server through a real MCP client and calls every tool once.
 
-[TODO: Jay: add a screenshot or short GIF of asking Claude one of the questions above.]
+![An MCP client calling compare_uk_returns for MOD: 11 of 14 later end dates have a narrative that gives last year's date, each with the exact sentence and both published dates](docs/screenshots/mcp-compare-uk-returns.png)
+
+That is a real call through the SDK's client against the built server. An assistant such as Claude gets the same JSON and answers from it.
 
 ## Checked against the source
 
@@ -162,14 +164,14 @@ I used Claude as a coding agent. I gave it a written spec (features, stack limit
 - **Browser checks.** Scripted Playwright runs at 1440px and 375px covered keyboard navigation in both lists, filters, period switching, all three data sources, file upload with good and bad CSVs, Copy, and console errors.
 - **Accessibility and colour checked by tools.** An axe-core scan reports no WCAG 2.1 AA violations, and I ran every text and UI colour pair through the WCAG contrast formula. Those checks led to a darker input border, row labels that keep their visible text, and a validated phase palette.
 
-[TODO: Jay: add one or two sentences in your own words about a decision you made or overrode while reviewing.]
+The first version ran on a made-up demo schedule. I pushed back and asked for real public data and a real reason for the tool to exist, which is how it ended up on NYC's and the UK's own reports. Before anything went to an audit office, I asked for one more full check instead of trusting the green tests. That check is what moved the UK count from 8 to 12 and the project total from 187 to 189.
 
 ## Known limitations
 
 - Task-level critical path uses calendar days and finish-to-start links only ([ADR-0004](docs/adr/0004-date-based-critical-path.md)).
 - The Gantt renders every row; it is fine at NYC's ~1,100 changes per comparison but would need windowing for tens of thousands.
 - GitHub pauses scheduled workflows after 60 days without commits, so the weekly data refresh may need re-enabling from the Actions tab.
-- The UK narrative check is a set of regular expressions. It can miss a narrative that says "unchanged" in unusual words, and it deliberately skips any narrative that also mentions a delay.
+- The UK narrative check is a set of regular expressions. It can miss a narrative that says "unchanged" in unusual words. A vague "unchanged" with no date is skipped if the narrative mentions a delay anywhere; one that gives last year's date is judged on its own sentence.
 - Browser checks (keyboard, layouts, uploads) were scripted with Playwright outside the repo; there are no component tests in CI yet.
 
 ## Data
@@ -218,3 +220,7 @@ mcp/src/          MCP server and its tools (+ tests)
 scripts/          fetch-nyc.mjs, fetch-uk.mjs, generate-demo.mjs
 public/data/      NYC and UK snapshots
 ```
+
+## Licence
+
+MIT. See [LICENSE](LICENSE). The NYC data is from NYC Open Data; the UK data is published under the Open Government Licence v3.0.
