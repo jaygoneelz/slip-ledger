@@ -10,7 +10,7 @@ The app runs on **real public data** from two places: New York City's [Capital P
 
 ## The problem
 
-Three times a year, every NYC agency re-forecasts when each of its capital projects will finish. That covers more than 2,000 libraries, firehouses, sewers, parks and schools. When a forecast completion date moves, the agency should record a reason.
+Three times a year, NYC agencies re-forecast when each of their capital projects will finish. That covers more than 2,000 libraries, firehouses, sewers, parks and schools. When a forecast completion date moves, the agency should record a reason.
 
 The city publishes all of this as one row per project per report. To answer "what changed since last time, and did anyone explain it?" you would line up two reports project by project. This app does that for you.
 
@@ -86,7 +86,7 @@ NYC added the reason field in the January 2024 report. My first version counted 
 
 **2. One review model, two adapters.**
 The NYC comparison and the task-schedule diff are different problems: portfolio vs programme, reasons vs predecessors. They share no logic. Each has an adapter that produces the same `ReviewModel` (items, groups, bars, detail rows, summary), and every component renders only that model.
-*Trade-off:* the adapters carry some presentation decisions, such as which chips to show and how each table row is labelled. In return, the UI has no `if (source === …)` branches, and a third data source would mean writing one adapter, not a new screen.
+*Trade-off:* the adapters carry some presentation decisions, such as which chips to show and how each table row is labelled. In return, the list, chart and details panel have no `if (source === …)` branches; only the data picker knows which source is loaded. Adding the UK data took one new adapter and no new screen.
 
 **3. Ship a snapshot and refresh it at build time.**
 `scripts/fetch-nyc.mjs` pulls both datasets and joins them per project and report. It writes a compact 680 KB (gzipped) snapshot. GitHub Actions re-runs it weekly and falls back to the committed snapshot if NYC Open Data is down.
@@ -118,7 +118,7 @@ Longer write-ups of these and the data-source choice live in [docs/adr](docs/adr
 | `list_reports` | Which reports exist, and which recorded reasons |
 | `compare_reports` | Portfolio counts, median slip, top reasons and agencies, optionally for one agency |
 | `compare_uk_returns` | UK returns: later and earlier end dates, and projects whose narrative still gives last year's date, with the exact sentence; optionally for one department |
-| `find_slips` | Projects that finished later, filtered by agency, borough, minimum days, reason given or not |
+| `find_slips` | Projects forecast to finish later, filtered by agency, borough, minimum days, reason given or not |
 | `search_projects` | Find a project by name, id, borough or description |
 | `project_history` | One project's forecast, phase, change and reason in every report |
 | `compare_schedule_files` | Task-level diff of two JSON/CSV programmes: finish change, drivers, critical path, moves with no note |
@@ -167,7 +167,7 @@ The first version ran on a made-up demo schedule. I dropped it for real public d
 ## Known limitations
 
 - Task-level critical path uses calendar days and finish-to-start links only ([ADR-0004](docs/adr/0004-date-based-critical-path.md)).
-- The Gantt renders every row; it is fine at NYC's ~1,100 changes per comparison but would need windowing for tens of thousands.
+- The Gantt renders every row; it is fine at NYC's 749 to 1,428 changes per comparison but would need windowing for tens of thousands.
 - GitHub pauses scheduled workflows after 60 days without commits, so the weekly data refresh may need re-enabling from the Actions tab.
 - The UK narrative check is a set of regular expressions. It can miss a narrative that says "unchanged" in unusual words. A vague "unchanged" with no date is skipped if the narrative mentions a delay anywhere; one that gives last year's date is judged on its own sentence.
 - Browser checks (keyboard, layouts, uploads) were scripted with Playwright outside the repo; there are no component tests in CI yet.
@@ -180,7 +180,7 @@ The first version ran on a made-up demo schedule. I dropped it for real public d
 
 Project names and descriptions appear as the agencies publish them, capitals included.
 
-**UK (real):** [Government Major Projects Portfolio data](https://www.gov.uk/government/collections/major-projects-data), National Infrastructure and Service Transformation Authority (formerly the Infrastructure and Projects Authority), under the Open Government Licence v3.0. Four annual returns, 2022-23 to 2025-26: per-department CSVs before 2025, one consolidated CSV after. Projects are joined across years by their GMPP id. Where a return gives an end-date range, the app uses the mid point and shows the range.
+**UK (real):** [Government Major Projects Portfolio data](https://www.gov.uk/government/collections/major-projects-data), National Infrastructure and Service Transformation Authority (formerly the Infrastructure and Projects Authority), under the Open Government Licence v3.0. Four annual returns, 2022-23 to 2025-26: per-department CSVs before 2025, one consolidated CSV after. Projects are joined across years by their GMPP id; the two 2025-26 projects published without one are keyed by department and name. Where a return gives an end-date range, the app uses the mid point (or the later end if no mid point is given) and shows the range.
 
 **Sample programme (fictional):** `src/data/*.json`, generated by `scripts/generate-demo.mjs`. All project, task and company names are made up.
 

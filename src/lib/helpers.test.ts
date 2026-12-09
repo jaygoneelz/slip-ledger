@@ -97,6 +97,7 @@ const model = (ganttOrder: 'list' | 'schedule', items: ReviewItem[]): ReviewMode
   legend: [],
   itemNoun: 'task',
   searchHint: '',
+  dashedLabel: 'baseline',
 })
 
 describe('filters', () => {

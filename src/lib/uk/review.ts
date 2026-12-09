@@ -213,7 +213,11 @@ export function ukReviewModel(ds: UkDataset, from: string, to: string): ReviewMo
     searchHint: 'Project, id or department',
     historyText: {
       caption: 'End date in every annual return this project appears in. The compared returns are highlighted.',
+      period: 'Return',
+      date: 'End date',
       reason: 'Narrative',
+      tableCaption: 'end date by return',
     },
+    dashedLabel: ukPeriodLabel(from),
   }
 }

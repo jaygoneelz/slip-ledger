@@ -124,13 +124,13 @@ export function DetailsPanel({ model, selectedId, onSelect, shareable }: Props) 
               <p className="muted small">{model.historyText?.caption}</p>
               <div className="table-wrap" tabIndex={0} role="region" aria-label="Forecast history">
                 <table className="history">
-                  <caption className="visually-hidden">Forecast {model.source === 'uk' ? 'end date by return' : 'completion by report'} for {item.label}</caption>
+                  <caption className="visually-hidden">Forecast {model.historyText?.tableCaption} for {item.label}</caption>
                   <thead>
                     <tr>
-                      <th scope="col">{model.source === 'uk' ? 'Return' : 'Report'}</th>
-                      <th scope="col">{model.source === 'uk' ? 'End date' : 'Completion'}</th>
+                      <th scope="col">{model.historyText?.period}</th>
+                      <th scope="col">{model.historyText?.date}</th>
                       <th scope="col">Change</th>
-                      <th scope="col">{model.historyText?.reason ?? 'Reason given'}</th>
+                      <th scope="col">{model.historyText?.reason}</th>
                     </tr>
                   </thead>
                   <tbody>

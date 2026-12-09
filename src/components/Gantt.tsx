@@ -134,7 +134,7 @@ export function Gantt({ model, items, selectedId, selectionTick, onSelect }: Pro
         <ul className="legend" aria-label="Legend">
           {model.legend.map((l) => (
             <li key={l.key}>
-              <span className={`legend__swatch legend__swatch--${l.key}${model.source === 'nyc' && l.key === 'update' ? ' is-pale' : ''}`} aria-hidden="true" /> {l.label}
+              <span className={`legend__swatch legend__swatch--${l.key}${l.pale ? ' is-pale' : ''}`} aria-hidden="true" /> {l.label}
             </li>
           ))}
         </ul>
@@ -146,7 +146,7 @@ export function Gantt({ model, items, selectedId, selectionTick, onSelect }: Pro
         <div className="gantt__viewport" ref={viewportRef}>
           <div className="gantt__canvas" style={{ ['--timeline-w' as string]: `${totalDays * dw}px` }}>
             <div className="gantt__scale" aria-hidden="true">
-              <div className="gantt__corner">{model.source === 'tasks' ? 'Task' : 'Project'}</div>
+              <div className="gantt__corner">{model.itemNoun[0]!.toUpperCase() + model.itemNoun.slice(1)}</div>
               <div className="gantt__axis">
                 {ticks.map((t) => (
                   <span key={t.day} className="gantt__month" style={{ left: (t.day - origin) * dw }}>
@@ -244,7 +244,7 @@ export function Gantt({ model, items, selectedId, selectionTick, onSelect }: Pro
         </div>
       )}
       <p className="hint">
-        Click a row or use ↑ ↓ in the chart. Dashed bars show the {model.source === 'tasks' ? 'baseline' : model.beforeName}.
+        Click a row or use ↑ ↓ in the chart. Dashed bars show the {model.dashedLabel}.
       </p>
     </section>
   )

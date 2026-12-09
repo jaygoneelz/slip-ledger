@@ -26,7 +26,17 @@ export interface ReviewModel {
   itemNoun: string
   searchHint: string
   /** Wording for the per-item history table, where the source has one. */
-  historyText?: { caption: string; reason: string }
+  historyText?: {
+    caption: string
+    /** Column headings for the period, the date and the reason. */
+    period: string
+    date: string
+    reason: string
+    /** Screen-reader table caption, e.g. "completion by report". */
+    tableCaption: string
+  }
+  /** What the dashed Gantt bars stand for, e.g. "baseline" or "January 2026 report". */
+  dashedLabel: string
 }
 
 export interface Figure {
@@ -59,6 +69,8 @@ export interface Marker {
 export interface LegendEntry {
   key: 'baseline' | 'update' | 'critical' | 'design' | 'procurement' | 'construction'
   label: string
+  /** Drawn in the pale fill used for bars without phase dates. */
+  pale?: boolean
 }
 
 export type SegmentKind = 'design' | 'procurement' | 'construction'

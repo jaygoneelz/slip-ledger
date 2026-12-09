@@ -155,5 +155,6 @@ export function taskReviewModel(diff: ScheduleDiff): ReviewModel {
     ],
     itemNoun: 'task',
     searchHint: 'Task id, name or company',
+    dashedLabel: 'baseline',
   }
 }

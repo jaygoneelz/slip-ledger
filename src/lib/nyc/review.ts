@@ -272,7 +272,7 @@ export function nycReviewModel(ds: NycDataset, from: string, to: string): Review
     markers: latestDataDate ? [{ key: 'data', label: `${periodLabel(to)} data`, date: latestDataDate, tone: 'data', side: 'right' }] : [],
     legend: [
       { key: 'baseline', label: `${periodLabel(from)} report` },
-      { key: 'update', label: `${periodLabel(to)}, no phase dates` },
+      { key: 'update', label: `${periodLabel(to)}, no phase dates`, pale: true },
       { key: 'design', label: 'Design' },
       { key: 'procurement', label: 'Procurement' },
       { key: 'construction', label: 'Construction' },
@@ -281,7 +281,11 @@ export function nycReviewModel(ds: NycDataset, from: string, to: string): Review
     searchHint: 'Project, id, agency or borough',
     historyText: {
       caption: 'Completion date in every report this project appears in. The compared reports are highlighted.',
+      period: 'Report',
+      date: 'Completion',
       reason: 'Reason given',
+      tableCaption: 'completion by report',
     },
+    dashedLabel: `${periodLabel(from)} report`,
   }
 }
