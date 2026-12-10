@@ -159,8 +159,8 @@ That is a real call through the SDK's client against the built server. An assist
 - **Checked every UK flag by hand, then had it reviewed.** The first version of the UK detector flagged 11 projects. Reading them showed one had published a date range the year before, with the new date inside it. An independent review pass then showed two more where last year's date column, not the narrative, was the odd one out, and that "remains changed" would have matched. I narrowed the headline to narratives that give last year's date, and turned the real sentences into tests. A last fact-check, searching the raw files for last year's date in any format, found four the detector had skipped because the narrative mentioned a delay elsewhere, or wrote the date as "29 March 2030". A sentence that gives last year's date is now judged on its own.
 - **Checked data claims.** Before choosing NYC, I compared it with the UK major-projects data, MTA milestone schedules and city capital-improvement datasets, then queried the live API to confirm the volumes. Profiling the real data exposed the 2024 reason-field cut-off. That corrected an earlier headline figure and became design decision 1.
 - **Tests as the contract.** 117 Vitest tests cover parsing, shareable links, diff, critical path, the NYC and UK comparisons and their summaries, and every MCP tool, including the published-variance check above. A smoke script also drives the MCP server through the SDK's own client.
-- **Browser checks.** Scripted Playwright runs at 1440px and 375px covered keyboard navigation in both lists, filters, period switching, all three data sources, file upload with good and bad CSVs, Copy, and console errors.
-- **Accessibility and colour checked by tools.** An axe-core scan reports no WCAG 2.1 AA violations, and I ran every text and UI colour pair through the WCAG contrast formula. Those checks led to a darker input border, row labels that keep their visible text, and a validated phase palette.
+- **Browser checks on every build.** 15 Playwright tests (`e2e/`) run against the production build before each deploy: all three data sources load without console errors, no sideways scrolling at 375, 768 and 1440px, arrow-key navigation, shareable links, the chart keeping its place after an empty search, file upload with a good and a bad CSV, and Copy. Before I added them to CI, I checked that the chart test fails when the old scroll bug is put back.
+- **Accessibility and colour checked by tools.** An axe-core scan in the same Playwright run fails the build on any WCAG 2.1 AA violation, on all three sources and the phone layout, and I ran every text and UI colour pair through the WCAG contrast formula. Those checks led to a darker input border, row labels that keep their visible text, and a validated phase palette.
 
 The first version ran on a made-up demo schedule. I dropped it for real public data, so the tool answers a real question on NYC's and the UK's own reports. Before anything went to an audit office, one more full check against the raw files, rather than the green tests, moved the UK count from 8 to 12 and the project total from 187 to 189.
 
@@ -170,7 +170,6 @@ The first version ran on a made-up demo schedule. I dropped it for real public d
 - The Gantt renders every row; it is fine at NYC's 749 to 1,428 changes per comparison but would need windowing for tens of thousands.
 - GitHub pauses scheduled workflows after 60 days without commits, so the weekly data refresh may need re-enabling from the Actions tab.
 - The UK narrative check is a set of regular expressions. It can miss a narrative that says "unchanged" in unusual words. A vague "unchanged" with no date is skipped if the narrative mentions a delay anywhere; one that gives last year's date is judged on its own sentence.
-- Browser checks (keyboard, layouts, uploads) were scripted with Playwright outside the repo; there are no component tests in CI yet.
 
 ## Data
 
@@ -199,6 +198,7 @@ Dates are `YYYY-MM-DD` and inclusive. Predecessors are finish-to-start, separate
 npm install
 npm run dev          # local dev server
 npm test             # Vitest
+npm run test:e2e     # Playwright browser checks (run npm run build first)
 npm run build        # strict type-check + production build
 npm run data:nyc     # refresh the NYC snapshot from NYC Open Data
 npm run data:uk      # refresh the UK snapshot from GOV.UK
@@ -206,7 +206,7 @@ npm run data:sample  # regenerate the fictional sample programme
 npm run mcp:build    # build the MCP server (after npm ci --prefix mcp)
 ```
 
-Stack: Vite, React and TypeScript (strict), plain CSS, Vitest. No UI framework and no backend. The MCP server uses `@modelcontextprotocol/sdk` and `zod`. It is a separate package in `mcp/`, so neither is part of the web app.
+Stack: Vite, React and TypeScript (strict), plain CSS, Vitest, and Playwright with axe-core for browser checks. No UI framework and no backend. The MCP server uses `@modelcontextprotocol/sdk` and `zod`. It is a separate package in `mcp/`, so neither is part of the web app.
 
 ```
 src/

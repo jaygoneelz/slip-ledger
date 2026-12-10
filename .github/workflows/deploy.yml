@@ -36,6 +36,8 @@ jobs:
       - run: npm run typecheck
       - run: npm test
       - run: npm run build
+      - name: Browser checks (layouts, keyboard, uploads, accessibility)
+        run: npx playwright install --with-deps chromium && npx playwright test
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist
