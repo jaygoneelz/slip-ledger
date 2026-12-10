@@ -4,7 +4,7 @@ See what moved between two schedule updates, and whether anyone explained why.
 
 **Live:** https://jaygoneelz.github.io/slip-ledger/
 
-![May 2026 vs January 2026 NYC report: impact summary, change list and Gantt](docs/screenshots/desktop-overview.png)
+![May 2026 vs January 2026 NYC report: the finding, key figures, change list and Gantt](docs/screenshots/desktop-overview.png)
 
 The app runs on **real public data** from two places: New York City's [Capital Projects Dashboard](https://www.nyc.gov/site/capitalprojects/index.page) and the UK [Government Major Projects Portfolio](https://www.gov.uk/government/collections/major-projects-data). It also ships a fictional 40-task contractor programme to demonstrate task-level checks (critical path, finish drivers), and you can load your own schedules.
 
@@ -45,7 +45,7 @@ Any construction project has the same job each month: when the update lands, fin
 - **Slips grouped by whether a reason was given.** The groups are *no reason given*, *reason given* and *earlier*, and slips are sorted by size. Filter by change type and agency, or search by project, id, borough or description.
 - **Gantt.** Bars from the earlier report appear dashed behind the later ones, and the later bar is split into design, procurement and construction phases. Selecting a project scrolls to it and highlights it.
 - **Details panel.** Shows before and after values, the recorded reasons, and the project's **forecast history across every report**, so you can see whether a project slips repeatedly.
-- **Impact summary.** A plain-English paragraph you can copy into a briefing. It is generated from the data, with no AI calls.
+- **Finding first.** The page leads with the main finding for the two reports picked, then the key figures and the largest cases. A plain-English summary you can copy into a briefing sits underneath. All of it is generated from the data, with no AI calls.
 - **Shareable links.** The address bar always holds the current view, so a link like [`?from=202601&to=202605&item=DDC-4180`](https://jaygoneelz.github.io/slip-ledger/?from=202601&to=202605&item=DDC-4180) or [`?data=uk&item=MOD_0056_2122-Q3`](https://jaygoneelz.github.io/slip-ledger/?data=uk&from=202503&to=202603&item=MOD_0056_2122-Q3) opens that comparison with that project selected. Each details panel has a *Copy link* button.
 - **Task-level mode** for the sample programme or your own JSON/CSV files: start/finish/duration/predecessor changes, critical path before and after, finish drivers, affected successors.
 - **Accessible:** keyboard navigation for the list and the Gantt, visible focus, WCAG AA contrast, layouts for 375px and 1440px.

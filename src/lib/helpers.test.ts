@@ -81,6 +81,7 @@ const model = (ganttOrder: 'list' | 'schedule', items: ReviewItem[]): ReviewMode
   source: 'tasks',
   beforeName: 'A',
   afterName: 'B',
+  headline: { text: '', detail: '' },
   figures: [],
   summary: '',
   highlights: [],

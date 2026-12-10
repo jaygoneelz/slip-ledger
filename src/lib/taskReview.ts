@@ -1,5 +1,5 @@
 import { formatDate, formatDelta } from './dates'
-import { days } from './format'
+import { count, days } from './format'
 import { CHANGE_KIND_LABELS, changeChips, IMPACT_LABELS, type Chip } from './labels'
 import type { DetailRow, ReviewItem, ReviewModel } from './review'
 import { buildRows } from './rows'
@@ -118,6 +118,10 @@ export function taskReviewModel(diff: ScheduleDiff): ReviewModel {
     source: 'tasks',
     beforeName: diff.baseline.name,
     afterName: diff.update.name,
+    headline: {
+      text: delta === 0 ? 'The programme finish has not moved' : `The programme now finishes ${days(delta)} ${delta > 0 ? 'later' : 'earlier'}`,
+      detail: `${diff.update.name} compared with ${diff.baseline.name}: ${count(diff.changes.length, 'task')} changed, ${drivers.length} of them pushing the finish.`,
+    },
     figures: [
       { label: 'Baseline finish', value: formatDate(diff.baselineFinish) },
       { label: 'Updated finish', value: formatDate(diff.updateFinish) },

@@ -59,13 +59,13 @@ export function DetailsPanel({ model, selectedId, onSelect, shareable }: Props) 
               </span>
             </p>
           )}
-          <div className="chips">
+          <p className="change-item__notes">
             {item.headerChips.map((chip) => (
-              <span key={chip.text} className={`chip chip--${chip.tone}`}>
+              <span key={chip.text} className={chip.tone === 'neutral' ? 'change-item__more' : `flag flag--${chip.tone}`}>
                 {chip.text}
               </span>
             ))}
-          </div>
+          </p>
         </div>
 
         {item.note && (

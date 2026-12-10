@@ -94,6 +94,9 @@ export function Gantt({ model, items, selectedId, selectionTick, onSelect }: Pro
       if (barStart < viewport.scrollLeft || barEnd + 60 > viewport.scrollLeft + visibleWidth) {
         const span = barEnd - barStart
         nextLeft = span + 80 > visibleWidth ? Math.max(0, barEnd + 80 - visibleWidth) : Math.max(0, barStart - (visibleWidth - span) / 2)
+        // Keep the data date in view when the bar runs across it; the slip itself is in the label column.
+        const anchor = model.markers.find((m) => m.tone === 'data')
+        if (anchor && barStart < x(anchor.date)) nextLeft = Math.min(nextLeft, Math.max(0, x(anchor.date) - 12))
       }
     }
     // Long jumps (e.g. opening a shared link deep in the list) go straight there.
@@ -103,14 +106,16 @@ export function Gantt({ model, items, selectedId, selectionTick, onSelect }: Pro
     // selectionTick re-runs this when the same item is chosen again.
   }, [selectedId, selectionTick])
 
-  // Open on the most recent data rather than the start of the timeline.
+  // Open on the most recent data rather than the start of the timeline, and again whenever
+  // the chart comes back after a filter left it empty.
+  const hasRows = items.length > 0
   useEffect(() => {
     const viewport = viewportRef.current
     const anchor = model.markers.find((m) => m.tone === 'data') ?? model.markers[0]
     if (!viewport || !anchor) return
     const labelWidth = viewport.querySelector<HTMLElement>('.gantt__corner')?.offsetWidth ?? 0
     viewport.scrollLeft = Math.max(0, x(anchor.date) - (viewport.clientWidth - labelWidth) * 0.2)
-  }, [model])
+  }, [model, hasRows])
 
   const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
     const current = selectedId !== null && ids.includes(selectedId) ? selectedId : tabStop
@@ -174,7 +179,6 @@ export function Gantt({ model, items, selectedId, selectionTick, onSelect }: Pro
               <div role="listbox" aria-label={`${model.itemNoun}s on the schedule chart`} className="gantt__rows" onKeyDown={onKeyDown}>
                 {items.map((item) => {
                   const selected = item.id === selectedId
-                  const end = item.after ?? item.before
                   const noteText = item.removed ? 'Dropped' : item.added ? 'New' : item.delta ? formatDelta(item.delta) : null
                   return (
                     <div
@@ -192,6 +196,7 @@ export function Gantt({ model, items, selectedId, selectionTick, onSelect }: Pro
                       <div className="gantt-row__label" title={`${item.label} ${item.name}`}>
                         <span className="task-id">{item.label}</span>
                         <span className={`gantt-row__name${item.removed ? ' is-removed' : ''}`}>{item.name}</span>
+                        {noteText && <span className={`gantt-row__delta${item.delta && item.delta < 0 ? ' is-early' : ''}`}>{noteText}</span>}
                         <span className="visually-hidden">{rowDescription(item, model)}</span>
                       </div>
                       <div className="gantt-row__track">
@@ -227,11 +232,6 @@ export function Gantt({ model, items, selectedId, selectionTick, onSelect }: Pro
                                   />
                                 )
                               })}
-                          </span>
-                        )}
-                        {end && noteText && (
-                          <span className="gantt-bar__note" style={{ left: endX(end.finish) + (end.start ? 6 : MARKER_W) }}>
-                            {noteText}
                           </span>
                         )}
                       </div>

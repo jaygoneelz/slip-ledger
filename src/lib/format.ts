@@ -16,6 +16,8 @@ export function percent(part: number, whole: number): string {
   return whole === 0 ? '0%' : `${Math.round((part / whole) * 100)}%`
 }
 
+export const count = (n: number, noun: string) => `${formatNumber(n)} ${noun}${n === 1 ? '' : 's'}`
+
 export function days(n: number): string {
   const a = Math.abs(n)
   return `${formatNumber(a)} day${a === 1 ? '' : 's'}`

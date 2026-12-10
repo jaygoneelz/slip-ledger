@@ -9,6 +9,8 @@ export interface ReviewModel {
   source: 'nyc' | 'uk' | 'tasks'
   beforeName: string
   afterName: string
+  /** The main finding, shown as the page's lead line. */
+  headline: { text: string; detail: string }
   figures: Figure[]
   summary: string
   highlights: Highlight[]

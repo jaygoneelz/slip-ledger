@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, type KeyboardEvent } from 'react'
+import { formatDelta } from '../lib/dates'
 import { formatNumber } from '../lib/format'
 import { isFiltered, listItems, NO_FILTERS, type Filters } from '../lib/filter'
 import { nextListId } from '../lib/keyboard'
@@ -124,6 +125,9 @@ export function ChangeList({ model, items, filters, onFilters, selectedId, onSel
                   </div>
                   {groupItems.map((c) => {
                     const selected = c.id === selectedId
+                    const move = c.chips.find((chip) => chip.delta !== undefined)
+                    const flags = c.chips.filter((chip) => chip !== move && chip.tone !== 'neutral')
+                    const notes = c.chips.filter((chip) => chip !== move && chip.tone === 'neutral')
                     return (
                       <div
                         key={c.id}
@@ -141,14 +145,18 @@ export function ChangeList({ model, items, filters, onFilters, selectedId, onSel
                           <span className="task-id">{c.label}</span>
                           <span className={c.removed ? 'is-removed' : undefined}>{c.name}</span>
                         </span>
+                        {move && <span className={`change-item__delta${move.delta! < 0 ? ' is-early' : ''}`}>{formatDelta(move.delta!, ' days')}</span>}
                         <span className="change-item__owner">{c.meta.slice(0, 2).join(' · ')}</span>
-                        <span className="chips">
-                          {c.chips.map((chip) => (
-                            <span key={chip.text} className={`chip chip--${chip.tone}`}>
-                              {chip.text}
-                            </span>
-                          ))}
-                        </span>
+                        {(flags.length > 0 || notes.length > 0) && (
+                          <span className="change-item__notes">
+                            {flags.map((chip) => (
+                              <span key={chip.text} className={`flag flag--${chip.tone}`}>
+                                {chip.text}
+                              </span>
+                            ))}
+                            {notes.length > 0 && <span className="change-item__more">{notes.map((n) => n.text).join(' · ')}</span>}
+                          </span>
+                        )}
                       </div>
                     )
                   })}

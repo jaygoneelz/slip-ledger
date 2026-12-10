@@ -1,5 +1,5 @@
 import { formatDate, formatDelta, toDay } from '../dates'
-import { days, formatMoney, formatNumber, percent } from '../format'
+import { count, days, formatMoney, formatNumber, percent } from '../format'
 import type { Chip } from '../labels'
 import type { Bar, Callout, DetailRow, HistoryRow, ReviewItem, ReviewModel } from '../review'
 import { compareNycPeriods, nycStats, projectHistory, type NycChange, type NycComparison, type NycStats } from './compare'
@@ -46,7 +46,7 @@ function chipsFor(c: NycChange): Chip[] {
   const chips: Chip[] = []
   if (c.kinds.includes('added')) chips.push({ text: 'Added', tone: 'added' })
   if (c.kinds.includes('removed')) chips.push({ text: 'Dropped off', tone: 'removed' })
-  if (c.delta) chips.push({ text: `Completion ${formatDelta(c.delta)}`, tone: c.delta > 0 ? 'neutral' : 'positive' })
+  if (c.delta) chips.push({ text: `Completion ${formatDelta(c.delta)}`, tone: c.delta > 0 ? 'neutral' : 'positive', delta: c.delta })
   if (c.kinds.includes('noReason')) chips.push({ text: 'No reason', tone: 'warning' })
   if (c.reasons.length > 0) chips.push({ text: shortReason(c.reasons[c.reasons.length - 1]!.reason), tone: 'neutral' })
   if (c.kinds.includes('phaseChanged')) chips.push({ text: `${shortPhase(c.before!.phase)} → ${shortPhase(c.after!.phase)}`, tone: 'neutral' })
@@ -242,9 +242,20 @@ export function nycReviewModel(ds: NycDataset, from: string, to: string): Review
     source: 'nyc',
     beforeName: `${periodLabel(from)} report`,
     afterName: `${periodLabel(to)} report`,
+    headline: {
+      text:
+        stats.slips.length === 0
+          ? 'No project is forecast to finish later'
+          : !cmp.reasonsKnown
+            ? `${count(stats.slips.length, 'project')} now forecast to finish later`
+            : stats.silent.length === 0
+              ? 'Every project that slipped gave a reason'
+              : `${count(stats.silent.length, 'project')} slipped with no reason given`,
+      detail: `${periodLabel(to)} report compared with ${periodLabel(from)}.`,
+    },
     figures: [
       { label: 'Projects reported', value: formatNumber(cmp.projectsAfter) },
-      { label: 'Finishing later', value: formatNumber(stats.slips.length), tone: stats.slips.length ? 'late' : undefined },
+      { label: 'Finishing later', value: formatNumber(stats.slips.length) },
       cmp.reasonsKnown
         ? {
             label: 'Later, no reason given',

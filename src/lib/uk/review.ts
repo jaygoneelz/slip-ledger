@@ -1,5 +1,5 @@
 import { formatDate, formatDelta } from '../dates'
-import { days, formatNumber, percent } from '../format'
+import { count, days, formatNumber, percent } from '../format'
 import type { Chip } from '../labels'
 import type { Bar, Callout, DetailRow, HistoryRow, ReviewItem, ReviewModel } from '../review'
 import { compareUkReturns, ukHistory, ukStats, type UkChange, type UkComparison, type UkStats } from './compare'
@@ -33,7 +33,7 @@ function chipsFor(c: UkChange): Chip[] {
   const chips: Chip[] = []
   if (c.kinds.includes('added')) chips.push({ text: 'Joined', tone: 'added' })
   if (c.kinds.includes('removed')) chips.push({ text: 'Left portfolio', tone: 'removed' })
-  if (c.delta) chips.push({ text: `End ${formatDelta(c.delta)}`, tone: c.delta > 0 ? 'neutral' : 'positive' })
+  if (c.delta) chips.push({ text: `End ${formatDelta(c.delta)}`, tone: c.delta > 0 ? 'neutral' : 'positive', delta: c.delta })
   if (c.kinds.includes('quotesOldDate')) chips.push({ text: "Gives last year's date", tone: 'warning' })
   if (c.kinds.includes('saysUnchanged')) chips.push({ text: 'Says unchanged', tone: 'neutral' })
   if (c.kinds.includes('dateWithheld')) chips.push({ text: c.after?.endNote?.startsWith('Withheld') ? 'Date withheld' : 'No end date', tone: 'warning' })
@@ -180,9 +180,18 @@ export function ukReviewModel(ds: UkDataset, from: string, to: string): ReviewMo
     source: 'uk',
     beforeName: ukPeriodLabel(from),
     afterName: ukPeriodLabel(to),
+    headline: {
+      text:
+        stats.slips.length === 0
+          ? 'No project has a later end date'
+          : stats.mismatches.length === 0
+            ? "No narrative gives last year's end date"
+            : `In ${count(stats.mismatches.length, 'project')}, the narrative still gives last year's end date`,
+      detail: `${ukPeriodLabel(to)} compared with the ${ukPeriodLabel(from)}.`,
+    },
     figures: [
       { label: 'Projects in the return', value: formatNumber(cmp.projectsAfter) },
-      { label: 'End date later', value: formatNumber(stats.slips.length), tone: stats.slips.length ? 'late' : undefined },
+      { label: 'End date later', value: formatNumber(stats.slips.length) },
       {
         label: "Narrative gives last year's date",
         value: `${formatNumber(stats.mismatches.length)} (${percent(stats.mismatches.length, stats.slips.length)})`,

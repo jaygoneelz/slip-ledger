@@ -53,6 +53,8 @@ export function App() {
   const initial = useMemo(() => readLink(window.location.search), [])
   // The item a shared link asked for, selected once its comparison has been built.
   const pendingItem = useRef(initial.item ?? null)
+  // The item picked on load rather than by the reader; kept out of the shareable link.
+  const autoSelected = useRef<string | null>(null)
   const [source, setSource] = useState<SourceId>(initial.source)
   const [files, setFiles] = useState<{ baseline: Schedule; update: Schedule } | null>(null)
   const [attempt, setAttempt] = useState(0)
@@ -102,7 +104,11 @@ export function App() {
         return
       }
     }
-    setSelectedId(null)
+    // Open on the top change so the details panel starts with something to read.
+    const first = model ? (listItems(model, NO_FILTERS)[0]?.id ?? null) : null
+    autoSelected.current = first
+    setSelectedId(first)
+    setSelectionTick((n) => n + 1)
   }, [model])
 
   // Keep the address bar in step so any view can be shared by copying the URL.
@@ -111,7 +117,7 @@ export function App() {
     const link =
       source === 'files'
         ? ''
-        : writeLink({ source, from: periods?.from, to: periods?.to, item: selectedId ?? undefined })
+        : writeLink({ source, from: periods?.from, to: periods?.to, item: selectedId && selectedId !== autoSelected.current ? selectedId : undefined })
     window.history.replaceState(null, '', `${window.location.pathname}${link}`)
   }, [model, source, periods, selectedId])
 
@@ -119,6 +125,7 @@ export function App() {
   const charted = useMemo(() => (model ? ganttItems(model, filters, listed) : []), [model, filters, listed])
 
   const select = (id: string) => {
+    autoSelected.current = null
     setSelectedId(id)
     setSelectionTick((n) => n + 1)
   }
@@ -131,7 +138,7 @@ export function App() {
       <header className="app-header">
         <div className="app-header__title">
           <h1>Slip Ledger</h1>
-          <p className="app-header__tagline">What moved between two schedule updates, and whether anyone said why.</p>
+          <p className="app-header__tagline">What moved between two schedule updates, and whether anyone said why</p>
         </div>
         <FileLoader
           onLoad={(baseline, update) => {

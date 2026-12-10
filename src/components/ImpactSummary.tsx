@@ -38,9 +38,13 @@ export function ImpactSummary({ model, onSelect }: Props) {
   }
 
   return (
-    <section className="summary panel" aria-labelledby="summary-heading">
-      <div className="summary__top">
-        <h2 id="summary-heading">Impact summary</h2>
+    <section className="lead" aria-labelledby="lead-heading">
+      <h2 id="lead-heading" className="lead__headline">
+        {model.headline.text}
+      </h2>
+      <p className="lead__detail">{model.headline.detail}</p>
+
+      <div className="lead__grid">
         <dl className="figures">
           {model.figures.map((f) => (
             <div key={f.label} className={`figure${f.tone ? ` figure--${f.tone}` : ''}`}>
@@ -49,52 +53,58 @@ export function ImpactSummary({ model, onSelect }: Props) {
             </div>
           ))}
         </dl>
-      </div>
 
-      <div className="summary__text">
-        <div className="summary__text-head">
-          <h3>Plain-English summary</h3>
-          <button type="button" className="button" onClick={onCopy}>
-            Copy summary
-          </button>
-        </div>
-        <div className="summary__body">
-          {model.summary.split('\n\n').map((para) => (
-            <p key={para}>{para}</p>
-          ))}
-        </div>
-        <p className="visually-hidden" role="status" aria-live="polite">
-          {status}
-        </p>
-        {status && (
-          <p className="summary__status" aria-hidden="true">
-            {status}
-          </p>
-        )}
-      </div>
-
-      {model.highlights.length > 0 && (
-        <div className="summary__links">
+        <div className="lead__lists">
           {model.highlights.map((h) => (
-            <div key={h.label}>
-              <h3 className="summary__links-label">{h.label}</h3>
-              <ul className={h.named ? 'highlight-list highlight-list--named' : 'highlight-list'}>
+            <div key={h.label} className="lead__list">
+              <h3>{h.label}</h3>
+              <ol className={h.named ? 'highlight-list highlight-list--named' : 'highlight-list'}>
                 {h.ids.map((id) => {
                   const item = byId.get(id)
                   return (
                     <li key={id}>
                       <button type="button" className="link-button" onClick={() => onSelect(id)}>
-                        {item ? (h.named ? `${item.label} ${item.name}` : item.label) : id}
+                        {item ? (
+                          <>
+                            <span className="task-id">{item.label}</span> {h.named ? item.name : null}
+                          </>
+                        ) : (
+                          id
+                        )}
                       </button>
-                      {h.named && item?.delta ? <span className="delta delta--late"> {formatDelta(item.delta)}</span> : null}
+                      {h.named && item?.delta ? <span className="highlight-list__delta">{formatDelta(item.delta, ' days')}</span> : null}
                     </li>
                   )
                 })}
-              </ul>
+              </ol>
             </div>
           ))}
         </div>
-      )}
+      </div>
+
+      <div className="lead__more">
+        <details className="lead__summary">
+          <summary>Plain-English summary</summary>
+          <div className="summary__body">
+            {model.summary.split('\n\n').map((para) => (
+              <p key={para}>{para}</p>
+            ))}
+          </div>
+        </details>
+        <div className="lead__copy">
+          <button type="button" className="button button--quiet" onClick={onCopy}>
+            Copy summary
+          </button>
+          <p className="visually-hidden" role="status" aria-live="polite">
+            {status}
+          </p>
+          {status && (
+            <span className="summary__status" aria-hidden="true">
+              {status}
+            </span>
+          )}
+        </div>
+      </div>
     </section>
   )
 }

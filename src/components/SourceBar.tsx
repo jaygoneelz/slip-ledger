@@ -31,7 +31,7 @@ export function SourceBar({ source, onSource, hasFiles, available, labelOf, fetc
   }
 
   return (
-    <section className="source-bar panel" aria-label="Data and comparison">
+    <section className="source-bar" aria-label="Data and comparison">
       <div className="field">
         <label htmlFor="source">Data</label>
         <select id="source" value={source} onChange={(e) => onSource(e.target.value as SourceId)}>
@@ -70,25 +70,25 @@ export function SourceBar({ source, onSource, hasFiles, available, labelOf, fetc
       <p className="source-bar__note">
         {source === 'nyc' && fetchedAt && (
           <>
-            <span className="tag tag--real">Real data</span> NYC Capital Projects Dashboard, published three times a year by the Mayor's Office
+            NYC Capital Projects Dashboard, published three times a year by the Mayor's Office
             of Operations. Snapshot taken {formatDate(fetchedAt)}.
           </>
         )}
         {source === 'uk' && fetchedAt && (
           <>
-            <span className="tag tag--real">Real data</span> UK Government Major Projects Portfolio, one return a year (end of March) published by
+            UK Government Major Projects Portfolio, one return a year (end of March) published by
             NISTA. Each department writes its own schedule narrative. Snapshot taken {formatDate(fetchedAt)}.
           </>
         )}
         {source === 'sample' && (
           <>
-            <span className="tag tag--muted">Fictional</span> A made-up 40-task programme, included to show the task-level checks: critical
+            A made-up 40-task programme, included to show the task-level checks: critical
             path, finish drivers and predecessor changes.
           </>
         )}
         {source === 'files' && model && (
           <>
-            <span className="tag tag--muted">Your files</span> {model.beforeName} → {model.afterName}. Parsed in your browser; nothing is
+            {model.beforeName} → {model.afterName}. Parsed in your browser; nothing is
             uploaded.
           </>
         )}

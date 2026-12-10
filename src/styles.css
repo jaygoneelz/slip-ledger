@@ -1,5 +1,5 @@
 :root {
-  --bg: #f4f6f8;
+  --bg: #ffffff;
   --surface: #ffffff;
   --surface-alt: #f8f9fb;
   --border: #d6dbe1;
@@ -23,8 +23,8 @@
   --seg-construction: #0f4a96;
   --bar-pale: #f1f3f6;
   --focus: #1d5fbf;
-  --radius: 6px;
-  --label-w: 248px;
+  --radius: 4px;
+  --label-w: 300px;
   --row-h: 32px;
 
   font-family: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
@@ -287,67 +287,6 @@ summary {
   padding: 4px 0;
 }
 
-.tag {
-  display: inline-block;
-  padding: 1px 8px;
-  border-radius: 999px;
-  font-size: 12px;
-  font-weight: 550;
-}
-
-.tag--muted {
-  background: #eaedf1;
-  color: var(--muted);
-}
-
-.chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px;
-}
-
-.chip {
-  display: inline-block;
-  padding: 1px 7px;
-  border-radius: 4px;
-  font-size: 12px;
-  font-weight: 550;
-  line-height: 18px;
-  font-variant-numeric: tabular-nums;
-  border: 1px solid transparent;
-}
-
-.chip--neutral {
-  background: #eef1f4;
-  color: #39424d;
-}
-
-.chip--critical {
-  background: var(--critical-weak);
-  color: var(--critical);
-}
-
-.chip--added {
-  background: var(--added-weak);
-  color: var(--added);
-}
-
-.chip--removed {
-  background: #eef1f4;
-  color: var(--muted);
-  border-color: var(--border);
-}
-
-.chip--warning {
-  background: var(--warning-weak);
-  color: var(--warning);
-}
-
-.chip--positive {
-  background: var(--added-weak);
-  color: var(--added);
-}
-
 .callout {
   white-space: pre-line;
   padding: 8px 10px;
@@ -440,23 +379,7 @@ summary {
 
 /* Impact summary */
 
-.summary {
-  display: grid;
-  grid-template-columns: minmax(0, 2fr) minmax(260px, 1fr);
-  grid-template-areas:
-    'top top'
-    'text links';
-}
 
-.summary__top {
-  grid-area: top;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 12px 40px;
-  padding: 16px 18px;
-  border-bottom: 1px solid var(--border);
-}
 
 .figures {
   display: flex;
@@ -482,39 +405,17 @@ summary {
   color: var(--critical);
 }
 
+.figure--late dt {
+  color: var(--text);
+}
+
 .figure--early dd {
   color: var(--added);
 }
 
-.summary__links {
-  grid-area: links;
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-  padding: 16px 18px;
-  border-left: 1px solid var(--border);
-}
 
-.summary__links-label {
-  font-size: 13px;
-  margin-bottom: 4px;
-}
 
-.summary__text {
-  grid-area: text;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  padding: 16px 18px;
-  min-width: 0;
-}
 
-.summary__text-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-}
 
 .summary__body {
   display: flex;
@@ -582,40 +483,22 @@ summary {
   padding: 8px 14px;
   background: var(--surface-alt);
   border-bottom: 1px solid var(--border);
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 650;
-  text-transform: uppercase;
-  letter-spacing: 0.03em;
-  color: #39424d;
+  color: var(--text);
 }
 
-.change-group__title::before {
-  content: '';
-  width: 8px;
-  height: 8px;
-  border-radius: 2px;
-  background: var(--border-strong);
-}
 
 .change-group__title--critical {
   color: var(--critical);
 }
 
-.change-group__title--critical::before {
-  background: var(--critical);
-}
 
 .change-group__title--warning {
   color: var(--warning);
 }
 
-.change-group__title--warning::before {
-  background: #b7791f;
-}
 
-.change-group__title--positive::before {
-  background: var(--added);
-}
 
 .change-group__count {
   font-weight: 500;
@@ -663,9 +546,6 @@ summary {
   color: var(--muted);
 }
 
-.change-item .chips {
-  margin-top: 3px;
-}
 
 .empty {
   display: flex;
@@ -929,16 +809,6 @@ summary {
   box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--text);
 }
 
-.gantt-bar__note {
-  position: absolute;
-  top: 8px;
-  font-size: 11px;
-  font-weight: 600;
-  line-height: 16px;
-  color: var(--muted);
-  white-space: nowrap;
-  font-variant-numeric: tabular-nums;
-}
 
 /* Details */
 
@@ -1097,16 +967,6 @@ summary {
     grid-template-columns: minmax(0, 1fr);
     grid-template-areas: 'head' 'note' 'main' 'side';
   }
-
-  .summary {
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-areas: 'top' 'links' 'text';
-  }
-
-  .summary__links {
-    border-left: 0;
-    border-bottom: 1px solid var(--border);
-  }
 }
 
 @media (max-width: 900px) {
@@ -1146,19 +1006,23 @@ summary {
     max-height: 70vh;
   }
 
-  .details {
+  .gantt {
     order: 2;
+    height: 70vh;
   }
 
-  .gantt {
+  .details {
     order: 3;
-    height: 70vh;
   }
 
   .figures {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     width: 100%;
+  }
+
+  .gantt-row__name {
+    display: none;
   }
 
   .gantt-row__label {
@@ -1217,14 +1081,7 @@ summary {
   padding-bottom: 6px;
 }
 
-.source-bar__note .tag {
-  margin-right: 4px;
-}
 
-.tag--real {
-  background: var(--added-weak);
-  color: var(--added);
-}
 
 .status-panel {
   padding: 20px;
@@ -1358,4 +1215,209 @@ summary {
   align-items: baseline;
   gap: 10px;
   font-size: 13px;
+}
+
+/* Header, data picker and lead: plain page sections divided by rules, not boxes */
+
+.app-header {
+  border-bottom: 1px solid var(--border);
+}
+
+.app-header__title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 14px;
+}
+
+.app-header h1 {
+  font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.app-header__tagline {
+  margin: 0;
+  font-size: 13px;
+}
+
+.source-bar {
+  padding: 0 0 14px;
+  border-bottom: 1px solid var(--border);
+}
+
+.lead {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--border);
+}
+
+.lead__headline {
+  font-size: 30px;
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: -0.015em;
+  max-width: 28ch;
+  text-wrap: balance;
+}
+
+.lead__detail {
+  color: var(--muted);
+}
+
+.lead__grid {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 16px 56px;
+  align-items: start;
+  margin-top: 14px;
+}
+
+.lead__list h3 {
+  font-size: 12px;
+  font-weight: 550;
+  color: var(--muted);
+}
+
+.lead__list .highlight-list--named li {
+  display: flex;
+  gap: 10px;
+  align-items: baseline;
+  max-width: 70ch;
+}
+
+.lead__lists {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+
+.lead__list {
+  min-width: 0;
+}
+
+.lead__list .link-button {
+  min-width: 0;
+  text-align: left;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.highlight-list__delta {
+  font-weight: 650;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.lead__more {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+  margin-top: 12px;
+}
+
+.lead__summary {
+  flex: 0 1 auto;
+  min-width: 0;
+}
+
+.lead__summary > summary {
+  font-weight: 600;
+  width: fit-content;
+  padding: 4px 0;
+}
+
+.lead__summary .summary__body {
+  margin-top: 8px;
+}
+
+.lead__copy {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+/* Change rows: the slip as a plain number, one flag for the problem */
+
+.change-item {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  column-gap: 12px;
+}
+
+.change-item__title,
+.change-item__owner,
+.change-item__notes {
+  grid-column: 1;
+}
+
+.change-item__delta {
+  grid-column: 2;
+  grid-row: 1;
+  font-weight: 650;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.change-item__delta.is-early,
+.gantt-row__delta.is-early {
+  color: var(--added);
+}
+
+.change-item__notes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  align-items: baseline;
+  font-size: 12px;
+}
+
+.change-item__more {
+  color: var(--muted);
+}
+
+.flag {
+  font-weight: 650;
+}
+
+.flag--warning {
+  color: var(--warning);
+}
+
+.flag--critical,
+.flag--removed {
+  color: var(--critical);
+}
+
+.flag--added,
+.flag--positive {
+  color: var(--added);
+}
+
+.change-group__title--warning .change-group__count,
+.change-group__title--critical .change-group__count {
+  color: var(--muted);
+}
+
+/* Chart: the slip sits in the label column so it is never scrolled out of view */
+
+.gantt-row__delta {
+  margin-left: auto;
+  padding-left: 6px;
+  font-size: 12px;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 900px) {
+  .lead__grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .lead__headline {
+    font-size: 24px;
+  }
 }
