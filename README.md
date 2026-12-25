@@ -221,4 +221,4 @@ public/data/      NYC and UK snapshots
 
 ## Licence
 
-MIT. See [LICENSE](LICENSE). The NYC data is from NYC Open Data; the UK data is published under the Open Government Licence v3.0. The Barlow and Barlow Condensed typefaces are self-hosted under the SIL Open Font License 1.1 ([src/fonts/OFL.txt](src/fonts/OFL.txt)).
+[PolyForm Noncommercial 1.0.0](LICENSE). You're free to use, study and change this code for any noncommercial purpose. Commercial use needs my written permission. Versions published before 25 December 2026 were released under MIT. The NYC data is from NYC Open Data; the UK data is published under the Open Government Licence v3.0. The Barlow and Barlow Condensed typefaces are self-hosted under the SIL Open Font License 1.1 ([src/fonts/OFL.txt](src/fonts/OFL.txt)).
