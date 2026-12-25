@@ -4,7 +4,7 @@ See what moved between two schedule updates, and whether anyone explained why.
 
 **Live:** https://jaygoneelz.github.io/slip-ledger/
 
-![May 2026 vs January 2026 NYC report: the finding, key figures, change list and Gantt](docs/screenshots/desktop-overview.png)
+![September 2026 vs May 2026 NYC report: the finding, key figures, change list and Gantt](docs/screenshots/desktop-overview.png)
 
 The app runs on **real public data** from two places: New York City's [Capital Projects Dashboard](https://www.nyc.gov/site/capitalprojects/index.page) and the UK [Government Major Projects Portfolio](https://www.gov.uk/government/collections/major-projects-data). It also ships a fictional 40-task contractor programme to demonstrate task-level checks (critical path, finish drivers), and you can load your own schedules.
 
@@ -14,12 +14,12 @@ Three times a year, NYC agencies re-forecast when each of their capital projects
 
 The city publishes all of this as one row per project per report. To answer "what changed since last time, and did anyone explain it?" you would line up two reports project by project. This app does that for you.
 
-**What it found.** In the May 2026 report, compared with January 2026:
+**What it found.** In the September 2026 report, published in December, compared with May 2026:
 
-- **357 projects** are now forecast to finish later. The median slip is **133 days**.
-- **69 of them (19%)** have no reason recorded.
-- The largest unexplained slip is the New York Public Library pedestrian improvements, which moved **1,098 days** later in a single report.
-- Across all eight report-to-report updates since reasons were first collected (January 2024 to May 2026), **994 of 3,406 forecast slips (29%)** had no reason recorded.
+- **443 projects** are now forecast to finish later. The median slip is **153 days**.
+- **164 of them (37%)** have no reason recorded, up from 70 of 358 (20%) in the May report.
+- The largest unexplained slip is the Red Hook Recreation Area soccer fields reconstruction, which moved **844 days** later in a single report.
+- Across all nine report-to-report updates since reasons were first collected (January 2024 to September 2026), **1,160 of 3,848 forecast slips (30%)** had no reason recorded.
 
 **The UK version.** Every March, each UK department files a return for its largest projects: an end date, plus a sentence on whether that date changed. In the 2025-26 return, compared with 2024-25:
 
@@ -53,7 +53,7 @@ Any construction project has the same job each month: when the update lands, fin
 
 | Silent slip with its forecast history | 375px |
 | --- | --- |
-| ![Asser Levy Recreation Center HVAC: +947 days, no reason recorded](docs/screenshots/desktop-silent-change.png) | ![Mobile stacked layout](docs/screenshots/mobile-375.png) |
+| ![Asser Levy Recreation Center HVAC: +947 days with no reason recorded, May 2026 report](docs/screenshots/desktop-silent-change.png) | ![Mobile stacked layout](docs/screenshots/mobile-375.png) |
 
 ![Sample programme: steel fabrication drives an 11-day finish slip](docs/screenshots/desktop-sample-critical-path.png)
 
@@ -89,7 +89,7 @@ The NYC comparison and the task-schedule diff are different problems: portfolio 
 *Trade-off:* the adapters carry some presentation decisions, such as which chips to show and how each table row is labelled. In return, the list, chart and details panel have no `if (source === …)` branches; only the data picker knows which source is loaded. Adding the UK data took one new adapter and no new screen.
 
 **3. Ship a snapshot and refresh it at build time.**
-`scripts/fetch-nyc.mjs` pulls both datasets and joins them per project and report. It writes a compact 680 KB (gzipped) snapshot. GitHub Actions re-runs it weekly and falls back to the committed snapshot if NYC Open Data is down.
+`scripts/fetch-nyc.mjs` pulls both datasets and joins them per project and report. It writes a compact snapshot of about 740 KB (gzipped). GitHub Actions re-runs it weekly and falls back to the committed snapshot if NYC Open Data is down.
 The alternative, calling NYC's API from the browser, would tie every page load to a third-party service.
 *Trade-off:* the site can lag NYC by up to a week. NYC publishes three times a year, so the lag costs nothing, and the page loads without waiting on another server.
 
@@ -150,7 +150,7 @@ That is a real call through the SDK's client against the built server. An assist
 
 ## Checked against the source
 
-- For every pair of consecutive reports, the app's computed change in completion date matches the `variance` column NYC publishes, across 6,007 project updates. That check is a Vitest test against the real snapshot (`src/lib/nyc/compare.test.ts`).
+- For every pair of consecutive reports, the app's computed change in completion date matches the `variance` column NYC publishes, across 6,700 project updates. That check is a Vitest test against the real snapshot (`src/lib/nyc/compare.test.ts`).
 - For the UK data, a test recounts later end dates straight from the snapshot and checks it against the figure the app shows. A second test fails if any return has neither an end date nor a stated reason for leaving it out.
 - The task-level critical path and diff logic are tested on small networks you can check by hand: float on a loose end, a parallel path overtaking, ties, cycles, and inherited vs own slip. The fictional sample's intended story is also pinned in a test.
 
@@ -167,7 +167,7 @@ The first version ran on a made-up demo schedule. I dropped it for real public d
 ## Known limitations
 
 - Task-level critical path uses calendar days and finish-to-start links only ([ADR-0004](docs/adr/0004-date-based-critical-path.md)).
-- The Gantt renders every row; it is fine at NYC's 749 to 1,428 changes per comparison but would need windowing for tens of thousands.
+- The Gantt renders every row; it is fine at NYC's 750 to 1,428 changes per comparison but would need windowing for tens of thousands.
 - GitHub pauses scheduled workflows after 60 days without commits, so the weekly data refresh may need re-enabling from the Actions tab.
 - The UK narrative check is a set of regular expressions. It can miss a narrative that says "unchanged" in unusual words. A vague "unchanged" with no date is skipped if the narrative mentions a delay anywhere; one that gives last year's date is judged on its own sentence.
 

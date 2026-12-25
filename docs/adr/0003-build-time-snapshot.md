@@ -10,7 +10,7 @@ NYC Open Data serves the datasets through a public API, but the app needs two da
 
 ## Decision
 
-`scripts/fetch-nyc.mjs` fetches both datasets, joins them, and writes a compact snapshot to `public/data/nyc.json` (about 680 KB gzipped). The snapshot is committed. The Pages workflow refreshes it weekly and falls back to the committed copy if the fetch fails.
+`scripts/fetch-nyc.mjs` fetches both datasets, joins them, and writes a compact snapshot to `public/data/nyc.json` (about 740 KB gzipped). The snapshot is committed. The Pages workflow refreshes it weekly and falls back to the committed copy if the fetch fails.
 
 ## Options Considered
 
