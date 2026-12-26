@@ -285,7 +285,7 @@ export function nycReviewModel(ds: NycDataset, from: string, to: string): Review
     summary: buildNycSummary(cmp, stats, nameOf),
     highlights: [{ label: 'Largest unexplained slips', ids: stats.silent.slice(0, 3).map((c) => c.key), named: true }].filter((h) => h.ids.length > 0),
     groups: [
-      { id: 'silentSlip', label: 'Later, no reason given', tone: 'warning' },
+      { id: 'silentSlip', label: 'Later, no reason given', tone: 'warning', implies: 'No reason' },
       { id: 'explainedSlip', label: 'Later, reason given', tone: 'critical' },
       { id: 'unrecordedSlip', label: 'Later, before reasons were recorded', tone: 'critical' },
       { id: 'earlier', label: 'Earlier', tone: 'positive' },

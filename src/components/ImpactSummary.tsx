@@ -115,7 +115,7 @@ export function ImpactSummary({ model, onSelect }: Props) {
                       <button type="button" className="link-button" onClick={() => onSelect(id)}>
                         {item ? (
                           <>
-                            <span className="task-id">{item.label}</span> {h.named ? item.name : null}
+                            <span className="task-id">{item.label}</span> {h.named ? <span className="highlight-list__name">{item.name}</span> : null}
                           </>
                         ) : (
                           id

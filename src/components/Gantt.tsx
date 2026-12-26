@@ -9,6 +9,7 @@ interface Props {
   selectedId: string | null
   selectionTick: number
   onSelect: (id: string) => void
+  onClear: () => void
 }
 
 const MARKER_W = 10
@@ -26,10 +27,18 @@ function rowDescription(item: ReviewItem, model: ReviewModel): string {
   return `. ${parts.join('. ')}`
 }
 
-export function Gantt({ model, items, selectedId, selectionTick, onSelect }: Props) {
+export function Gantt({ model, items, selectedId, selectionTick, onSelect, onClear }: Props) {
   const viewportRef = useRef<HTMLDivElement>(null)
   // The fade at the right edge says there is more to scroll; drop it at the end.
-  const markEnd = (v: HTMLDivElement) => v.classList.toggle('is-end', v.scrollLeft + v.clientWidth >= v.scrollWidth - 2)
+  // Marker labels that would run past the visible edge flip to the other side of their line.
+  const markEnd = (v: HTMLDivElement) => {
+    v.classList.toggle('is-end', v.scrollLeft + v.clientWidth >= v.scrollWidth - 2)
+    const edge = v.getBoundingClientRect().right - 40
+    v.querySelectorAll<HTMLElement>('.gantt__marker-label.is-right').forEach((label) => {
+      label.classList.remove('is-flipped')
+      if (label.getBoundingClientRect().right > edge) label.classList.add('is-flipped')
+    })
+  }
   const rowRefs = useRef(new Map<string, HTMLDivElement>())
   const dw = model.dayWidth
 
@@ -105,6 +114,7 @@ export function Gantt({ model, items, selectedId, selectionTick, onSelect }: Pro
     const far = Math.abs(nextTop - viewport.scrollTop) > 1500
     const smooth = !far && !window.matchMedia('(prefers-reduced-motion: reduce)').matches
     viewport.scrollTo({ top: nextTop, left: nextLeft, behavior: smooth ? 'smooth' : 'auto' })
+    if (!smooth) markEnd(viewport)
     // selectionTick re-runs this when the same item is chosen again.
   }, [selectedId, selectionTick])
 
@@ -149,7 +159,12 @@ export function Gantt({ model, items, selectedId, selectionTick, onSelect }: Pro
       </div>
 
       {items.length === 0 ? (
-        <p className="gantt__empty muted">Nothing to chart: no rows match these filters.</p>
+        <div className="gantt__empty">
+          <p>Nothing to chart. No {model.itemNoun}s match these filters.</p>
+          <button type="button" className="button" onClick={onClear}>
+            Clear filters
+          </button>
+        </div>
       ) : (
         <div className="gantt__viewport" ref={viewportRef} onScroll={(e) => markEnd(e.currentTarget)}>
           <div className="gantt__canvas" style={{ ['--timeline-w' as string]: `${totalDays * dw}px` }}>

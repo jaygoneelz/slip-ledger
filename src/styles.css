@@ -717,7 +717,8 @@ summary {
   padding: 0 4px;
 }
 
-.gantt__marker-label.is-left {
+.gantt__marker-label.is-left,
+.gantt__marker-label.is-flipped {
   transform: translateX(-100%);
 }
 
@@ -1197,8 +1198,20 @@ summary {
 }
 
 .gantt__empty {
-  padding: 20px 14px;
   flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  min-height: 240px;
+  padding: 32px 16px;
+  color: var(--muted);
+  text-align: center;
+}
+
+.gantt__empty p {
+  margin: 0;
 }
 
 /* Phase segments (NYC) and finish-only markers */
@@ -1706,8 +1719,22 @@ h3 {
 
 /* Header and list actions */
 
-.app-header__share {
-  margin-left: auto;
+.app-header__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px 16px;
+}
+
+@media (max-width: 900px) {
+  .app-header__actions {
+    justify-content: space-between;
+  }
+
+  .app-header__actions .loader {
+    order: -1;
+  }
 }
 
 .changes__head {
@@ -1889,4 +1916,48 @@ h3 {
 
 .changes__head .changes__count {
   margin-left: auto;
+}
+
+/* Review polish */
+
+.figure dt {
+  min-height: 24px;
+}
+
+.details__copy {
+  margin-left: -13px;
+}
+
+.nowrap {
+  white-space: nowrap;
+}
+
+.highlight-list .link-button {
+  text-decoration: none;
+}
+
+.highlight-list--named .highlight-list__name,
+.highlight-list:not(.highlight-list--named) .task-id {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.highlight-list .link-button:hover .highlight-list__name {
+  text-decoration-thickness: 2px;
+}
+
+@media (min-width: 1200px) {
+  .lead__headline {
+    max-width: 34ch;
+  }
+}
+
+@media (max-width: 480px) {
+  .app-header__share-long {
+    display: none;
+  }
+
+  .app-header__share {
+    padding-right: 0;
+  }
 }

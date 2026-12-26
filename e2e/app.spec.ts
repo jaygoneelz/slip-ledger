@@ -202,3 +202,20 @@ test('the chart fades at the right edge until scrolled to the end', async ({ pag
   await viewport.evaluate((el) => el.scrollTo({ left: el.scrollWidth }))
   await expect(viewport).toHaveClass(/is-end/)
 })
+
+test('an empty search offers a way back from the chart and clears the stale details', async ({ page }) => {
+  await open(page, '?from=202601&to=202605&item=DPR-2832')
+  await page.locator('#change-search').fill('zzzzqq')
+  const empty = page.locator('.gantt__empty')
+  await expect(empty).toContainText('No projects match these filters')
+  await expect(page.locator('.details h2')).toHaveText('Details')
+  await empty.getByRole('button', { name: 'Clear filters' }).click()
+  await expect(page.locator('.change-item').first()).toBeVisible()
+  await expect(page.locator('#change-search')).toHaveValue('')
+})
+
+test('rows in a group do not repeat the group heading as a tag', async ({ page }) => {
+  await open(page)
+  const group = page.locator('.change-group').filter({ hasText: 'Later, no reason given' })
+  await expect(group.locator('.flag', { hasText: 'No reason' })).toHaveCount(0)
+})

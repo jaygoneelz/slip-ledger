@@ -139,7 +139,7 @@ export function ChangeList({ model, items, filters, onFilters, selectedId, onSel
                   {groupItems.map((c) => {
                     const selected = c.id === selectedId
                     const move = c.chips.find((chip) => chip.delta !== undefined)
-                    const flags = c.chips.filter((chip) => chip !== move && chip.tone !== 'neutral')
+                    const flags = c.chips.filter((chip) => chip !== move && chip.tone !== 'neutral' && chip.text !== group.implies)
                     const notes = c.chips.filter((chip) => chip !== move && chip.tone === 'neutral')
                     return (
                       <div

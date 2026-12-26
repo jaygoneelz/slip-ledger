@@ -219,7 +219,7 @@ export function ukReviewModel(ds: UkDataset, from: string, to: string): ReviewMo
     summary: buildUkSummary(cmp, stats, nameOf),
     highlights: [{ label: 'Largest mismatches', ids: stats.mismatches.slice(0, 3).map((c) => c.key), named: true }].filter((h) => h.ids.length > 0),
     groups: [
-      { id: 'mismatch', label: "Later, narrative gives last year's date", tone: 'warning' },
+      { id: 'mismatch', label: "Later, narrative gives last year's date", tone: 'warning', implies: "Gives last year's date" },
       { id: 'slip', label: 'Later', tone: 'critical' },
       { id: 'earlier', label: 'Earlier', tone: 'positive' },
       { id: 'other', label: 'Other changes', tone: 'neutral' },

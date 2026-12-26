@@ -26,6 +26,11 @@ describe('tidyName', () => {
     expect(tidyName('RESAMSAF-SL - In-City Dam Rehabilitation Silver Lake Reservoir')).toBe('RESAMSAF-SL - In-City Dam Rehabilitation Silver Lake Reservoir')
   })
 
+  it('keeps agency and unit codes in capitals', () => {
+    expect(tidyName('BROOKLYN DA - WAREHOUSE')).toBe('Brooklyn DA - Warehouse')
+    expect(tidyName('GENERATOR - EC 97')).toBe('Generator - EC 97')
+  })
+
   it('keeps ordinals after numbers in lower case', () => {
     expect(tidyName('E 169 TH ST STEP STREET')).toBe('E 169 th St Step Street')
     expect(tidyName("HVAC REPLACEMENT FOR 20TH AND 25TH PCTS")).toBe('HVAC Replacement for 20th and 25th PCTS')

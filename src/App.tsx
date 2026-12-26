@@ -132,6 +132,8 @@ export function App() {
 
   const listed = useMemo(() => (model ? listItems(model, filters) : []), [model, filters])
   const charted = useMemo(() => (model ? ganttItems(model, filters, listed) : []), [model, filters, listed])
+  // Hide the details of a project the filters have taken out of view.
+  const shownId = selectedId && (listed.some((i) => i.id === selectedId) || charted.some((i) => i.id === selectedId)) ? selectedId : null
 
   const select = (id: string) => {
     autoSelected.current = null
@@ -149,17 +151,29 @@ export function App() {
           <h1>Slip Ledger</h1>
           <p className="app-header__tagline">What moved between two schedule updates, and whether anyone said why</p>
         </div>
-        {source !== 'files' && (
-          <button type="button" className="button button--quiet app-header__share" onClick={shareView} aria-live="polite">
-            {shareStatus || 'Copy link to this view'}
-          </button>
-        )}
-        <FileLoader
-          onLoad={(baseline, update) => {
-            setFiles({ baseline, update })
-            setSource('files')
-          }}
-        />
+        <div className="app-header__actions">
+          {source !== 'files' && (
+            <button
+              type="button"
+              className="button button--quiet app-header__share"
+              onClick={shareView}
+              aria-live="polite"
+              aria-label={shareStatus ? undefined : 'Copy link to this view'}
+            >
+              {shareStatus || (
+                <>
+                  Copy link<span className="app-header__share-long"> to this view</span>
+                </>
+              )}
+            </button>
+          )}
+          <FileLoader
+            onLoad={(baseline, update) => {
+              setFiles({ baseline, update })
+              setSource('files')
+            }}
+          />
+        </div>
       </header>
 
       <main className="app-main">
@@ -243,8 +257,15 @@ export function App() {
             </table>
             <div className="workspace">
               <ChangeList model={model} items={listed} filters={filters} onFilters={setFilters} selectedId={selectedId} onSelect={select} />
-              <Gantt model={model} items={charted} selectedId={selectedId} selectionTick={selectionTick} onSelect={select} />
-              <DetailsPanel model={model} selectedId={selectedId} onSelect={select} shareable={source !== 'files'} />
+              <Gantt
+                model={model}
+                items={charted}
+                selectedId={selectedId}
+                selectionTick={selectionTick}
+                onSelect={select}
+                onClear={() => setFilters(NO_FILTERS)}
+              />
+              <DetailsPanel model={model} selectedId={shownId} onSelect={select} shareable={source !== 'files'} />
             </div>
           </ErrorBoundary>
         )}

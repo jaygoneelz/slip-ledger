@@ -51,7 +51,7 @@ export function DetailsPanel({ model, selectedId, onSelect, shareable }: Props) 
           <p className="details__owner">{item.meta.join(' · ')}</p>
           {shareable && (
             <p className="details__share">
-              <button type="button" className="link-button" onClick={copyLink}>
+              <button type="button" className="button button--quiet details__copy" onClick={copyLink}>
                 Copy link to this {model.itemNoun}
               </button>
               <span className="summary__status" role="status" aria-live="polite">
@@ -137,7 +137,7 @@ export function DetailsPanel({ model, selectedId, onSelect, shareable }: Props) 
                     {item.history.map((h) => (
                       <tr key={h.period} className={h.inWindow ? `is-${h.inWindow}` : undefined}>
                         <th scope="row">{h.label}</th>
-                        <td>
+                        <td className="nowrap">
                           {h.completion ? formatDate(h.completion) : <Muted />}
                           {h.actual && <span className="muted"> (actual)</span>}
                         </td>

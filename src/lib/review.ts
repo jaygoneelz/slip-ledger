@@ -66,6 +66,8 @@ export interface Group {
   id: string
   label: string
   tone: 'critical' | 'warning' | 'neutral' | 'positive'
+  /** A tag every row in this group carries; the heading already says it. */
+  implies?: string
 }
 
 export interface Marker {
