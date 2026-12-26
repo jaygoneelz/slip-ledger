@@ -12,6 +12,10 @@ export interface ReviewModel {
   /** The main finding, shown as the page's lead line. */
   headline: { text: string; detail: string }
   figures: Figure[]
+  /** Short 'how to read this' lines for first-time readers. */
+  guide: string[]
+  /** When the data was last fetched and how often the source publishes. */
+  updated?: string
   summary: string
   highlights: Highlight[]
   groups: Group[]
@@ -45,6 +49,10 @@ export interface Figure {
   label: string
   value: string
   tone?: 'late' | 'early'
+  /** How this compares with the previous pair of reports. */
+  note?: string
+  /** Plain-language definition for first-time readers. */
+  help?: string
 }
 
 export interface Highlight {

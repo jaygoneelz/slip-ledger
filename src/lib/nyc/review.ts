@@ -1,5 +1,5 @@
 import { formatDate, formatDelta, toDay } from '../dates'
-import { count, days, formatMoney, formatNumber, percent } from '../format'
+import { changeFrom, count, days, formatMoney, formatNumber, percent } from '../format'
 import type { Chip } from '../labels'
 import type { Bar, Callout, DetailRow, HistoryRow, ReviewItem, ReviewModel } from '../review'
 import { compareNycPeriods, nycStats, projectHistory, type NycChange, type NycComparison, type NycStats } from './compare'
@@ -225,6 +225,15 @@ export function buildNycSummary(cmp: NycComparison, s: NycStats, nameOf: (key: s
   return lines.join('\n\n')
 }
 
+function previousSilent(ds: NycDataset, from: string, now: NycStats): string | undefined {
+  const prev = ds.periods[ds.periods.indexOf(from) - 1]
+  if (!prev) return undefined
+  const cmp = compareNycPeriods(ds, prev, from)
+  if (!cmp.reasonsKnown) return undefined
+  const s = nycStats(cmp)
+  return changeFrom(now.silent.length, now.slips.length, s.silent.length, s.slips.length, `in the ${periodLabel(from)} report`)
+}
+
 export function nycReviewModel(ds: NycDataset, from: string, to: string): ReviewModel {
   const cmp = compareNycPeriods(ds, from, to)
   const stats = nycStats(cmp)
@@ -255,16 +264,24 @@ export function nycReviewModel(ds: NycDataset, from: string, to: string): Review
     },
     figures: [
       { label: 'Projects reported', value: formatNumber(cmp.projectsAfter) },
-      { label: 'Finishing later', value: formatNumber(stats.slips.length) },
+      { label: 'Finishing later', value: formatNumber(stats.slips.length), help: 'Projects whose forecast completion date is later than in the earlier report.' },
       cmp.reasonsKnown
         ? {
             label: 'Later, no reason given',
             value: `${formatNumber(stats.silent.length)} (${percent(stats.silent.length, stats.slips.length)})`,
             tone: stats.silent.length ? 'late' : undefined,
+            note: previousSilent(ds, from, stats),
+            help: 'Of the projects finishing later, those where the agency left the delay reason blank. NYC began collecting reasons in January 2024.',
           }
-        : { label: 'Later, no reason given', value: 'Not recorded' },
-      { label: 'Median slip', value: stats.medianSlip === null ? '—' : days(stats.medianSlip) },
+        : { label: 'Later, no reason given', value: 'Not recorded', help: 'NYC began collecting delay reasons in January 2024, so this pair of reports has none.' },
+      { label: 'Median slip', value: stats.medianSlip === null ? '—' : days(stats.medianSlip), help: 'Half the projects that finish later moved by more than this, half by less.' },
     ],
+    guide: [
+      'Each row is a New York City capital project. Slip Ledger lines up two of the city’s published reports and shows what changed between them.',
+      'A project has slipped when its forecast completion date moved later. Agencies are asked for a reason for each delay; “no reason given” means that field was left blank.',
+      'In the chart, the dashed bar is the earlier report and the solid bar the later one, coloured by phase. Pick a project to see every report it appears in.',
+    ],
+    updated: `Data updated ${formatDate(ds.source.fetchedAt.slice(0, 10))}. NYC publishes a new report three times a year, and this page checks for one every week.`,
     summary: buildNycSummary(cmp, stats, nameOf),
     highlights: [{ label: 'Largest unexplained slips', ids: stats.silent.slice(0, 3).map((c) => c.key), named: true }].filter((h) => h.ids.length > 0),
     groups: [

@@ -28,6 +28,8 @@ function rowDescription(item: ReviewItem, model: ReviewModel): string {
 
 export function Gantt({ model, items, selectedId, selectionTick, onSelect }: Props) {
   const viewportRef = useRef<HTMLDivElement>(null)
+  // The fade at the right edge says there is more to scroll; drop it at the end.
+  const markEnd = (v: HTMLDivElement) => v.classList.toggle('is-end', v.scrollLeft + v.clientWidth >= v.scrollWidth - 2)
   const rowRefs = useRef(new Map<string, HTMLDivElement>())
   const dw = model.dayWidth
 
@@ -115,6 +117,7 @@ export function Gantt({ model, items, selectedId, selectionTick, onSelect }: Pro
     if (!viewport || !anchor) return
     const labelWidth = viewport.querySelector<HTMLElement>('.gantt__corner')?.offsetWidth ?? 0
     viewport.scrollLeft = Math.max(0, x(anchor.date) - (viewport.clientWidth - labelWidth) * 0.2)
+    markEnd(viewport)
   }, [model, hasRows])
 
   const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
@@ -148,7 +151,7 @@ export function Gantt({ model, items, selectedId, selectionTick, onSelect }: Pro
       {items.length === 0 ? (
         <p className="gantt__empty muted">Nothing to chart: no rows match these filters.</p>
       ) : (
-        <div className="gantt__viewport" ref={viewportRef}>
+        <div className="gantt__viewport" ref={viewportRef} onScroll={(e) => markEnd(e.currentTarget)}>
           <div className="gantt__canvas" style={{ ['--timeline-w' as string]: `${totalDays * dw}px` }}>
             <div className="gantt__scale" aria-hidden="true">
               <div className="gantt__corner">{model.itemNoun[0]!.toUpperCase() + model.itemNoun.slice(1)}</div>

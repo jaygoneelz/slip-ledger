@@ -1,3 +1,5 @@
+import { tidyName } from '../names'
+
 export interface UkProject {
   key: string
   dept: string
@@ -53,7 +55,7 @@ export interface RawUkFile {
 export function decodeUk(raw: RawUkFile): UkDataset {
   const keys = raw.projects.map(([id]) => id)
   const projects = new Map<string, UkProject>(
-    raw.projects.map(([key, dept, name, category, description]) => [key, { key, dept, name, category, description }]),
+    raw.projects.map(([key, dept, name, category, description]) => [key, { key, dept, name: tidyName(name), category, description }]),
   )
   const byPeriod = new Map<string, Map<string, UkSnapshot>>()
   for (const period of raw.periods) {

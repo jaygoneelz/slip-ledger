@@ -1,3 +1,5 @@
+import { tidyName } from '../names'
+
 export interface NycProject {
   key: string
   agency: string
@@ -66,7 +68,7 @@ export function decodeNyc(raw: RawNycFile): NycDataset {
   const projects = new Map<string, NycProject>(
     raw.projects.map(([agency, pid, name, borough, category, description], i) => [
       keys[i]!,
-      { key: keys[i]!, agency, pid, name: name || `${agency} project ${pid}`, borough, category, description },
+      { key: keys[i]!, agency, pid, name: name ? tidyName(name) : `${agency} project ${pid}`, borough, category, description },
     ]),
   )
   const byPeriod = new Map<string, Map<string, NycSnapshot>>()

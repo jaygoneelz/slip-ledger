@@ -1,3 +1,4 @@
+import { changesCsv, csvFileName } from '../lib/csv'
 import { useEffect, useMemo, useRef, type KeyboardEvent } from 'react'
 import { formatDelta } from '../lib/dates'
 import { formatNumber } from '../lib/format'
@@ -59,6 +60,15 @@ export function ChangeList({ model, items, filters, onFilters, selectedId, onSel
 
   const set = (patch: Partial<Filters>) => onFilters({ ...filters, ...patch })
 
+  const download = () => {
+    const url = URL.createObjectURL(new Blob([changesCsv(model, items)], { type: 'text/csv;charset=utf-8' }))
+    const a = document.createElement('a')
+    a.href = url
+    a.download = csvFileName(model)
+    a.click()
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000)
+  }
+
   return (
     <section className="changes panel" aria-labelledby="changes-heading" id="changes">
       <div className="changes__head">
@@ -66,6 +76,9 @@ export function ChangeList({ model, items, filters, onFilters, selectedId, onSel
         <p className="changes__count" role="status" aria-live="polite">
           {filtered ? `${formatNumber(items.length)} of ${formatNumber(all.length)}` : `${formatNumber(all.length)} changes`}
         </p>
+        <button type="button" className="button button--quiet changes__download" onClick={download} disabled={items.length === 0}>
+          Download CSV
+        </button>
       </div>
 
       <div className="filters">

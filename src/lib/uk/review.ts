@@ -1,5 +1,5 @@
 import { formatDate, formatDelta } from '../dates'
-import { count, days, formatNumber, percent } from '../format'
+import { changeFrom, count, days, formatNumber, percent } from '../format'
 import type { Chip } from '../labels'
 import type { Bar, Callout, DetailRow, HistoryRow, ReviewItem, ReviewModel } from '../review'
 import { compareUkReturns, ukHistory, ukStats, type UkChange, type UkComparison, type UkStats } from './compare'
@@ -169,6 +169,15 @@ export function buildUkSummary(cmp: UkComparison, s: UkStats, nameOf: (key: stri
   return lines.join('\n\n')
 }
 
+function previousMismatches(ds: UkDataset, from: string, now: UkStats): string | undefined {
+  const prev = ds.periods[ds.periods.indexOf(from) - 1]
+  if (!prev) return undefined
+  const s = ukStats(compareUkReturns(ds, prev, from))
+  return s.mismatches.length === 0
+    ? `none in the ${ukPeriodLabel(from)}`
+    : changeFrom(now.mismatches.length, now.slips.length, s.mismatches.length, s.slips.length, `in the ${ukPeriodLabel(from)}`)
+}
+
 export function ukReviewModel(ds: UkDataset, from: string, to: string): ReviewModel {
   const cmp = compareUkReturns(ds, from, to)
   const stats = ukStats(cmp)
@@ -191,14 +200,22 @@ export function ukReviewModel(ds: UkDataset, from: string, to: string): ReviewMo
     },
     figures: [
       { label: 'Projects in the return', value: formatNumber(cmp.projectsAfter) },
-      { label: 'End date later', value: formatNumber(stats.slips.length) },
+      { label: 'End date later', value: formatNumber(stats.slips.length), help: 'Projects whose end date in this return is later than in the previous year’s return.' },
       {
         label: "Narrative gives last year's date",
         value: `${formatNumber(stats.mismatches.length)} (${percent(stats.mismatches.length, stats.slips.length)})`,
         tone: stats.mismatches.length ? 'late' : undefined,
+        note: previousMismatches(ds, from, stats),
+        help: 'The department’s sentence about the end date still quotes last year’s date while the published date is later, so the two disagree. Each one is listed so you can read the wording.',
       },
-      { label: 'Median slip', value: stats.medianSlip === null ? '—' : days(stats.medianSlip) },
+      { label: 'Median slip', value: stats.medianSlip === null ? '—' : days(stats.medianSlip), help: 'Half the projects that finish later moved by more than this, half by less.' },
     ],
+    guide: [
+      'Each row is a project in the UK Government Major Projects Portfolio. Every year each department files an end date for its largest projects and a sentence explaining it.',
+      'An end date is later when it moved compared with the previous return. Slip Ledger flags narratives that still quote last year’s date, where the sentence and the published date disagree.',
+      'In the chart, the dashed bar is the previous return and the solid bar this one. Pick a project to read every return it appears in.',
+    ],
+    updated: `Data updated ${formatDate(ds.source.fetchedAt.slice(0, 10))}. Departments publish one return a year, and this page checks for a new one every week.`,
     summary: buildUkSummary(cmp, stats, nameOf),
     highlights: [{ label: 'Largest mismatches', ids: stats.mismatches.slice(0, 3).map((c) => c.key), named: true }].filter((h) => h.ids.length > 0),
     groups: [

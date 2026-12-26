@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { formatDelta } from '../lib/dates'
 import type { ReviewModel } from '../lib/review'
 
@@ -7,7 +7,7 @@ interface Props {
   onSelect: (id: string) => void
 }
 
-async function copyText(text: string): Promise<boolean> {
+export async function copyText(text: string): Promise<boolean> {
   try {
     await navigator.clipboard.writeText(text)
     return true
@@ -27,8 +27,28 @@ async function copyText(text: string): Promise<boolean> {
 
 export function ImpactSummary({ model, onSelect }: Props) {
   const [status, setStatus] = useState('')
+  const [help, setHelp] = useState<string | null>(null)
   const timer = useRef<number | undefined>(undefined)
   const byId = useMemo(() => new Map(model.items.map((i) => [i.id, i])), [model])
+  const summaryRef = useRef<HTMLDetailsElement>(null)
+
+  // A printed page should carry the full summary, so open it while printing.
+  useEffect(() => {
+    let wasOpen = false
+    const before = () => {
+      wasOpen = summaryRef.current?.open ?? false
+      if (summaryRef.current) summaryRef.current.open = true
+    }
+    const after = () => {
+      if (summaryRef.current) summaryRef.current.open = wasOpen
+    }
+    window.addEventListener('beforeprint', before)
+    window.addEventListener('afterprint', after)
+    return () => {
+      window.removeEventListener('beforeprint', before)
+      window.removeEventListener('afterprint', after)
+    }
+  }, [])
 
   const onCopy = async () => {
     const ok = await copyText(model.summary)
@@ -43,13 +63,42 @@ export function ImpactSummary({ model, onSelect }: Props) {
         {model.headline.text}
       </h2>
       <p className="lead__detail">{model.headline.detail}</p>
+      {model.updated && <p className="lead__updated">{model.updated}</p>}
+      <details className="lead__guide">
+        <summary>How to read this</summary>
+        <ul>
+          {model.guide.map((line) => (
+            <li key={line}>{line}</li>
+          ))}
+        </ul>
+      </details>
 
       <div className="lead__grid">
-        <dl className="figures">
-          {model.figures.map((f) => (
+        <dl className="figures" onKeyDown={(e) => e.key === 'Escape' && setHelp(null)}>
+          {model.figures.map((f, n) => (
             <div key={f.label} className={`figure${f.tone ? ` figure--${f.tone}` : ''}`}>
-              <dt>{f.label}</dt>
+              <dt>
+                {f.label}
+                {f.help && (
+                  <button
+                    type="button"
+                    className="help-button"
+                    aria-label={`What does "${f.label}" mean?`}
+                    aria-expanded={help === f.label}
+                    aria-controls={`figure-help-${n}`}
+                    onClick={() => setHelp(help === f.label ? null : f.label)}
+                  >
+                    ?
+                  </button>
+                )}
+              </dt>
               <dd>{f.value}</dd>
+              {f.note && <dd className="figure__note">{f.note}</dd>}
+              {f.help && (
+                <dd id={`figure-help-${n}`} className="figure__help" hidden={help !== f.label}>
+                  {f.help}
+                </dd>
+              )}
             </div>
           ))}
         </dl>
@@ -83,7 +132,7 @@ export function ImpactSummary({ model, onSelect }: Props) {
       </div>
 
       <div className="lead__more">
-        <details className="lead__summary">
+        <details className="lead__summary" ref={summaryRef}>
           <summary>Plain-English summary</summary>
           <div className="summary__body">
             {model.summary.split('\n\n').map((para) => (

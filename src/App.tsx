@@ -4,10 +4,11 @@ import { DetailsPanel } from './components/DetailsPanel'
 import { ErrorBoundary } from './components/ErrorBoundary'
 import { FileLoader } from './components/FileLoader'
 import { Gantt } from './components/Gantt'
-import { ImpactSummary } from './components/ImpactSummary'
+import { copyText, ImpactSummary } from './components/ImpactSummary'
 import { SourceBar } from './components/SourceBar'
 import baselineJson from './data/baseline.json'
 import updateJson from './data/update.json'
+import { formatDelta } from './lib/dates'
 import { diffSchedules } from './lib/diff'
 import { ganttItems, listItems, NO_FILTERS, type Filters } from './lib/filter'
 import { readLink, resolvePeriods, writeLink } from './lib/link'
@@ -58,6 +59,14 @@ export function App() {
   const [source, setSource] = useState<SourceId>(initial.source)
   const [files, setFiles] = useState<{ baseline: Schedule; update: Schedule } | null>(null)
   const [attempt, setAttempt] = useState(0)
+  const [shareStatus, setShareStatus] = useState('')
+  const shareTimer = useRef<number | undefined>(undefined)
+  const shareView = async () => {
+    const ok = await copyText(window.location.href)
+    setShareStatus(ok ? 'Link copied' : 'Copy failed')
+    window.clearTimeout(shareTimer.current)
+    shareTimer.current = window.setTimeout(() => setShareStatus(''), 3000)
+  }
   const nyc = useSnapshot<RawNycFile, ReturnType<typeof decodeNyc>>('nyc.json', decodeNyc, source === 'nyc', attempt)
   const uk = useSnapshot<RawUkFile, ReturnType<typeof decodeUk>>('uk.json', decodeUk, source === 'uk', attempt)
   const remote = source === 'nyc' ? nyc : source === 'uk' ? uk : null
@@ -140,6 +149,11 @@ export function App() {
           <h1>Slip Ledger</h1>
           <p className="app-header__tagline">What moved between two schedule updates, and whether anyone said why</p>
         </div>
+        {source !== 'files' && (
+          <button type="button" className="button button--quiet app-header__share" onClick={shareView} aria-live="polite">
+            {shareStatus || 'Copy link to this view'}
+          </button>
+        )}
         <FileLoader
           onLoad={(baseline, update) => {
             setFiles({ baseline, update })
@@ -162,8 +176,18 @@ export function App() {
         />
 
         {(source === 'nyc' || source === 'uk') && remote?.status === 'loading' && (
-          <div className="panel status-panel" role="status">
-            Loading {DATA_NAMES[source]}…
+          <div className="skeleton" role="status" aria-busy="true">
+            <span className="visually-hidden">Loading {DATA_NAMES[source]}…</span>
+            <div className="skeleton__block skeleton__headline" />
+            <div className="skeleton__row">
+              {[0, 1, 2, 3].map((i) => (
+                <div key={i} className="skeleton__block skeleton__figure" />
+              ))}
+            </div>
+            <div className="skeleton__workspace">
+              <div className="skeleton__block skeleton__list" />
+              <div className="skeleton__block skeleton__chart" />
+            </div>
           </div>
         )}
         {(source === 'nyc' || source === 'uk') && remote?.status === 'error' && (
@@ -194,6 +218,29 @@ export function App() {
         {model && (
           <ErrorBoundary onReset={() => setSource('sample')}>
             <ImpactSummary model={model} onSelect={select} />
+            <table className="print-only print-table">
+              <caption>
+                Top {Math.min(20, listed.length)} of {listed.length} changes, {model.afterName} compared with the {model.beforeName}
+              </caption>
+              <thead>
+                <tr>
+                  <th scope="col">ID</th>
+                  <th scope="col">Name</th>
+                  <th scope="col">Change</th>
+                  <th scope="col">Days moved</th>
+                </tr>
+              </thead>
+              <tbody>
+                {listed.slice(0, 20).map((c) => (
+                  <tr key={c.id}>
+                    <td>{c.label}</td>
+                    <td>{c.name}</td>
+                    <td>{model.groups.find((g) => g.id === c.group)?.label ?? ''}</td>
+                    <td>{c.delta === null ? '' : formatDelta(c.delta)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
             <div className="workspace">
               <ChangeList model={model} items={listed} filters={filters} onFilters={setFilters} selectedId={selectedId} onSelect={select} />
               <Gantt model={model} items={charted} selectedId={selectedId} selectionTick={selectionTick} onSelect={select} />

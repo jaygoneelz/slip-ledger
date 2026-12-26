@@ -16,6 +16,14 @@ export function percent(part: number, whole: number): string {
   return whole === 0 ? '0%' : `${Math.round((part / whole) * 100)}%`
 }
 
+/** "up from 70 (20%) in the May report", comparing two shares of a whole. */
+export function changeFrom(now: number, nowOf: number, before: number, beforeOf: number, where: string): string {
+  const a = nowOf ? now / nowOf : 0
+  const b = beforeOf ? before / beforeOf : 0
+  const dir = Math.round(a * 100) === Math.round(b * 100) ? 'same share as' : a > b ? 'up from' : 'down from'
+  return `${dir} ${formatNumber(before)} (${percent(before, beforeOf)}) ${where}`
+}
+
 export const count = (n: number, noun: string) => `${formatNumber(n)} ${noun}${n === 1 ? '' : 's'}`
 
 export function days(n: number): string {

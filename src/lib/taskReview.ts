@@ -122,6 +122,11 @@ export function taskReviewModel(diff: ScheduleDiff): ReviewModel {
       text: delta === 0 ? 'The programme finish has not moved' : `The programme now finishes ${days(delta)} ${delta > 0 ? 'later' : 'earlier'}`,
       detail: `${diff.update.name} compared with ${diff.baseline.name}: ${count(diff.changes.length, 'task')} changed, ${drivers.length} of them pushing the finish.`,
     },
+    guide: [
+      'This compares two versions of one task-level programme: a baseline and an update.',
+      'Tasks that push the finish date sit on the critical path. The list shows which tasks moved, by how much, and whether a note explains the move.',
+      'In the chart, the dashed bar is the baseline and the solid bar the update. Use “Compare your own schedules” to check your own files the same way.',
+    ],
     figures: [
       { label: 'Baseline finish', value: formatDate(diff.baselineFinish) },
       { label: 'Updated finish', value: formatDate(diff.updateFinish) },
@@ -129,6 +134,7 @@ export function taskReviewModel(diff: ScheduleDiff): ReviewModel {
         label: 'Finish change',
         value: delta === 0 ? 'No change' : `${days(delta)} ${delta > 0 ? 'later' : 'earlier'}`,
         tone: delta > 0 ? 'late' : delta < 0 ? 'early' : undefined,
+        help: 'How far the end of the whole programme moved between the two files.',
       },
       { label: 'Changed tasks', value: String(diff.changes.length) },
     ],

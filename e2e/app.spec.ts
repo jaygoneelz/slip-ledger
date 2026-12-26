@@ -99,7 +99,7 @@ const csv = (rows: string[]) => ({
 
 test('your own CSV files load, and a bad file gets a clear error', async ({ page }) => {
   await open(page)
-  await page.getByText('Compare your own schedules').click()
+  await page.locator('summary', { hasText: 'Compare your own schedules' }).click()
   const [baseline, update] = [page.locator('input[type=file]').first(), page.locator('input[type=file]').nth(1)]
 
   await baseline.setInputFiles(csv(['A,Dig,2027-01-04,2027-01-15,10,,Crew,0,', 'B,Pour,2027-01-18,2027-01-29,10,A,Crew,0,']))
@@ -107,7 +107,7 @@ test('your own CSV files load, and a bad file gets a clear error', async ({ page
   await page.getByRole('button', { name: 'Compare schedules' }).click()
   await expect(page.locator('.lead__headline')).toHaveText(/finishes 7 days later/)
 
-  await page.getByText('Compare your own schedules').click()
+  await page.locator('summary', { hasText: 'Compare your own schedules' }).click()
   await baseline.setInputFiles(csv(['A,Dig,not-a-date,2027-01-15,10,,Crew,0,']))
   await update.setInputFiles(csv(['A,Dig,2027-01-04,2027-01-15,10,,Crew,0,']))
   await page.getByRole('button', { name: 'Compare schedules' }).click()
@@ -120,4 +120,85 @@ test('copy summary confirms it copied', async ({ page, context }) => {
   await page.getByRole('button', { name: 'Copy summary' }).click()
   await expect(page.getByRole('status').filter({ hasText: /copied/i })).toHaveCount(1)
   expect(await page.evaluate(() => navigator.clipboard.readText())).toContain('projects')
+})
+
+test('first-time readers get a guide, term help, freshness and a comparison', async ({ page }) => {
+  await open(page)
+  await expect(page.locator('.lead__updated')).toHaveText(/^Data updated \d{1,2} \w{3} \d{4}\./)
+  await page.getByText('How to read this').click()
+  await expect(page.locator('.lead__guide li')).toHaveCount(3)
+  const help = page.getByRole('button', { name: 'What does "Later, no reason given" mean?' })
+  await help.click()
+  await expect(help).toHaveAttribute('aria-expanded', 'true')
+  await expect(page.locator('.figure__help:visible')).toContainText('left the delay reason blank')
+  await page.keyboard.press('Escape')
+  await expect(page.locator('.figure__help:visible')).toHaveCount(0)
+  await expect(page.locator('.figure__note')).toHaveText(/^(up from|down from|same share as) \d[\d,]* \(\d+%\) in the \w+ \d{4} report$/)
+})
+
+test('project names typed in capitals are shown in normal case', async ({ page }) => {
+  await open(page)
+  const names = await page.locator('.lead__list li').allInnerTexts()
+  for (const n of names) expect(n, n).not.toMatch(/\b[A-Z]{7,}\b/)
+})
+
+test('the change list downloads as CSV with the current filters', async ({ page }) => {
+  await open(page)
+  await page.locator('#change-search').fill('library')
+  const shown = await page.locator('.change-item').count()
+  const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Download CSV' }).click()])
+  expect(download.suggestedFilename()).toMatch(/^slip-ledger-nyc-.+-report-to-.+-report\.csv$/)
+  const lines = (await (await download.createReadStream()).toArray()).join('').trim().split('\n')
+  expect(lines[0]).toMatch(/^ID,Name,Agency,Change,Days moved,/)
+  expect(lines).toHaveLength(shown + 1)
+})
+
+test('copy link to this view copies the current address', async ({ page, context }) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write'])
+  await open(page, '?data=uk')
+  await page.getByRole('button', { name: 'Copy link to this view' }).click()
+  await expect(page.getByRole('button', { name: 'Link copied' })).toBeVisible()
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toContain('data=uk')
+})
+
+test('placeholders show while the reports load', async ({ page }) => {
+  let release = () => {}
+  await page.route('**/data/*.json', async (route) => {
+    await new Promise<void>((r) => (release = r))
+    await route.continue()
+  })
+  await page.goto('')
+  await expect(page.locator('.skeleton[aria-busy="true"]')).toBeVisible()
+  release()
+  await expect(page.locator('.change-item').first()).toBeVisible()
+  await expect(page.locator('.skeleton')).toHaveCount(0)
+})
+
+test('dark mode has no WCAG 2.1 AA violations', async ({ browser }) => {
+  const context = await browser.newContext({ colorScheme: 'dark', viewport: { width: 1440, height: 900 }, baseURL: 'http://localhost:4173/slip-ledger/' })
+  const page = await context.newPage()
+  await open(page)
+  const bg = await page.evaluate(() => getComputedStyle(document.body).backgroundColor)
+  expect(bg).not.toBe('rgb(255, 255, 255)')
+  const { violations } = await new AxeBuilder({ page }).withTags(WCAG).analyze()
+  expect(violations.map((v) => `${v.id}: ${v.nodes.length}`)).toEqual([])
+  await context.close()
+})
+
+test('printing gives the finding, summary and top 20 changes without the controls', async ({ page }) => {
+  await open(page)
+  await page.emulateMedia({ media: 'print' })
+  await expect(page.locator('.workspace')).toBeHidden()
+  await expect(page.locator('.print-table')).toBeVisible()
+  expect(await page.locator('.print-table tbody tr').count()).toBeLessThanOrEqual(20)
+  await page.evaluate(() => window.dispatchEvent(new Event('beforeprint')))
+  await expect(page.locator('.lead__summary')).toHaveAttribute('open', '')
+})
+
+test('the chart fades at the right edge until scrolled to the end', async ({ page }) => {
+  await open(page)
+  const viewport = page.locator('.gantt__viewport')
+  await expect(viewport).not.toHaveClass(/is-end/)
+  await viewport.evaluate((el) => el.scrollTo({ left: el.scrollWidth }))
+  await expect(viewport).toHaveClass(/is-end/)
 })
