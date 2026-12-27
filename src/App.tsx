@@ -277,7 +277,7 @@ export function App() {
           <a href="https://data.cityofnewyork.us/d/fb86-vt7u">budget and schedule</a>, NYC Open Data, Mayor's Office of Operations. UK data:{' '}
           <a href="https://www.gov.uk/government/collections/major-projects-data">Government Major Projects Portfolio data</a>, NISTA, Open
           Government Licence v3.0. The sample
-          contractor programme is fictional. Built by <a href="https://jaygoneelz.github.io">Jay Neelanarayanan</a> ·{' '}
+          contractor programme is fictional. Built by <a href="https://jayneel.dev">Jay Neelanarayanan</a> ·{' '}
           <a href="https://github.com/jaygoneelz/slip-ledger">Source</a>
         </p>
       </footer>

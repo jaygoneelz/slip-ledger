@@ -2,7 +2,7 @@
 
 See what moved between two schedule updates, and whether anyone explained why.
 
-**Live:** https://jaygoneelz.github.io/slip-ledger/
+**Live:** https://jayneel.dev/slip-ledger/
 
 ![September 2026 vs May 2026 NYC report: the finding, key figures, change list and Gantt](docs/screenshots/desktop-overview.png)
 
@@ -49,7 +49,7 @@ Any construction project has the same job each month: when the update lands, fin
 - **Help for first-time readers.** A short *How to read this* guide, a *?* note on each figure explaining the term, a line saying when the data was last updated and how often the source publishes, and a comparison with the previous report ("up from 70 (20%) in the May 2026 report").
 - **Readable names.** Project names typed in capitals in the source files are shown in normal case, keeping agency and programme abbreviations (DDC, NYCHA, HVAC, AUKUS).
 - **Export, share, print.** *Download CSV* saves the filtered change list, *Copy link to this view* copies the current comparison, and printing gives a two-page brief: the finding, the figures, the summary and the top 20 changes, without the controls.
-- **Shareable links.** The address bar always holds the current view, so a link like [`?from=202601&to=202605&item=DDC-4180`](https://jaygoneelz.github.io/slip-ledger/?from=202601&to=202605&item=DDC-4180) or [`?data=uk&item=MOD_0056_2122-Q3`](https://jaygoneelz.github.io/slip-ledger/?data=uk&from=202503&to=202603&item=MOD_0056_2122-Q3) opens that comparison with that project selected. Each details panel has a *Copy link* button.
+- **Shareable links.** The address bar always holds the current view, so a link like [`?from=202601&to=202605&item=DDC-4180`](https://jayneel.dev/slip-ledger/?from=202601&to=202605&item=DDC-4180) or [`?data=uk&item=MOD_0056_2122-Q3`](https://jayneel.dev/slip-ledger/?data=uk&from=202503&to=202603&item=MOD_0056_2122-Q3) opens that comparison with that project selected. Each details panel has a *Copy link* button.
 - **Task-level mode** for the sample programme or your own JSON/CSV files: start/finish/duration/predecessor changes, critical path before and after, finish drivers, affected successors.
 - **Accessible:** keyboard navigation for the list and the Gantt, visible focus, WCAG AA contrast in light and dark mode (it follows the system setting), layouts for 375px and 1440px, and loading placeholders that respect reduced motion.
 - **Ask Claude about it.** An [MCP server](#ask-claude-mcp-server) exposes the same comparison engine as tools, so an AI assistant answers from computed numbers instead of guessing.
